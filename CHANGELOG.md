@@ -3,6 +3,19 @@
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
 
+
+
+## [v0.4.1] — 2026-10-16
+
+- **回退 v0.4.0 的更名**：恢复模块名 `github.com/oekit/hertz` 与原目录结构
+  （`hertz/` 核心子包、package hertz；health/sse/render/adaptor/metrics 回到 `hertz/` 下层）。
+  v0.4.0（hertzx 路径）发布数小时内回退，无存量消费方
+
+## [v0.3.7] — 2026-10-16
+
+- ⚠️ 旧路径最后版本：模块已更名为 github.com/oekit/hertzx（v0.4.0 起使用新路径）；
+  本版本代码与 v0.3.6 完全一致，仅 README 挂弃用通告
+
 ## [v0.3.6] — 2026-10-16
 
 - **build**：`github.com/oekit/logx` v0.1.9 → v0.2.0，并新增

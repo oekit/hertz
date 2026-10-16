@@ -1,87 +1,12 @@
-# hertz
+# ⚠️ 已改名：oekit/hertz → oekit/hertzx
 
-> Hertz 运行时集成——日志桥接/生命周期/SSE/适配器/追踪
+本模块已更名为 [oekit/hertzx](https://github.com/oekit/hertzx)（v0.4.0 起）——
+避免与 cloudwego/hertz 命名混淆，与 redisx/gormx/logx 的 `-x` 系对齐。
 
-> 🌐 项目主页：**https://oekit.github.io/** · 名称由来：**O**pen **E**asy **Kit**（开源 · 易用 · 工具集合）
-> 🤖 AI Agent：本仓规范与硬规则见 [AGENTS.md](AGENTS.md)；机器可读索引见 [llms.txt](https://oekit.github.io/llms.txt)（接口签名以源码为准）。
-
-## 安装
+- 旧路径 `github.com/oekit/hertz` 经 GitHub 重定向仍可拉取 ≤ v0.3.7
+- 结构：原 `hertz/` 核心子包上收为根包（package hertzx），health/sse/render/adaptor/metrics
+  上提一层；governance/nns/observability/registry 子树随新路径
 
 ```bash
-go get github.com/oekit/hertz@v0.3.5
+go get github.com/oekit/hertz@v0.4.1
 ```
-
-## 这个仓库做什么
-
-`hertz` 是 **Hertz 运行时集成**：把 CloudWeGo Hertz 接进 oekit 的日志、生命周期、
-可观测体系，并提供注册发现适配与框架侧追踪。
-
-## 组成
-
-| 包 | 做什么 |
-|---|---|
-| `hertz` | `hlog → logx` 日志桥接（caller 归属已修正）、`RunServer` 生命周期接入、`AddShutdownHook`、优雅退出语义 |
-| `hertz/health` | 健康检查路由（对接 bootstrap/healthz） |
-| `hertz/metrics` | `/metrics` 端点 |
-| `hertz/sse` | SSE 流式推送（官方 protocol/sse 封装） |
-| `hertz/render` / `hertz/adaptor` | 渲染与适配辅助 |
-| `registry/hertz` | Hertz 注册发现适配器（对接 oekit/registry） |
-| `nns/hertz` | NNS 适配器（发现 + 注册，含降级链） |
-| `governance/hertz` | 动态限流/超时中间件（消费 core/governance 配置） |
-| `…/hertzotel` `…/hertztracer` | OTel / OpenTracing 服务端追踪（二选一） |
-
-## 快速使用
-
-```go
-import (
-    hertzserver "github.com/cloudwego/hertz/pkg/app/server"
-    ekithertz "github.com/oekit/hertz/hertz"
-)
-
-h := hertzserver.New(hertzserver.WithHostPorts(":8080"))
-// ...路由
-ekithertz.RunServer(app, "my-service", h) // 接入 bootstrap 生命周期，优雅关闭
-```
-
-## 要点
-
-- `hlog.SetLogger(ekithertz.NewLogger(logx.NewSlogLogger("svc")))` 框架日志进 logx（caller 已修正）
-- `server.WithExitWaitTime`：排空上限（默认 5s），有长耗时请求调大并保持 < K8s 宽限期
-- 自定义中间件栈在 [middleware](https://github.com/oekit/middleware)；CRUD handler 在 [handler](https://github.com/oekit/handler)
-
-
-## 矩阵总览（23 活跃模块，自动生成）
-
-| 模块 | 内容 | 矩阵内依赖 |
-|---|---|---|
-| [pkg](https://github.com/oekit/pkg) | 微工具集 18 合 1（errors/validator/stringx/slicex/enumx/convert/encoding/jsonrepair/httpjson/mathx/pathx/pagination/ptrx/timex/uidgen/cache/bufiox/strmap） | — |
-| [concurrency](https://github.com/oekit/concurrency) | 并发与流控原语（async/gopool/group/singleflight/progress/syncx/ratelimit/retry） | — |
-| [logx](https://github.com/oekit/logx) | 统一日志门面（多后端可替换 + Sink + caller 归属）+ 优雅关停 | — |
-| [core](https://github.com/oekit/core) | 应用基建件（governance 治理 schema / config 配置加载 / lifecycle 契约 / network IP 工具 / version） | [logx](https://github.com/oekit/logx) |
-| [istio](https://github.com/oekit/istio) | Istio Proxyless——Kitex xDS 动态熔断 | — |
-| [metrics](https://github.com/oekit/metrics) | Prometheus 门面 + 弹性指标族 | [core](https://github.com/oekit/core) |
-| [tracing](https://github.com/oekit/tracing) | OpenTelemetry 追踪 + trace_id 真相源 | [logx](https://github.com/oekit/logx) |
-| [registry](https://github.com/oekit/registry) | 注册发现核心 + Nacos 实现 + Nacos 配置源 + sdbridge | [core](https://github.com/oekit/core)、[logx](https://github.com/oekit/logx) |
-| [data](https://github.com/oekit/data) | 缓存检查器（TTL/failTTL/inflight 合并）+ LocalCache | [concurrency](https://github.com/oekit/concurrency)、[logx](https://github.com/oekit/logx) |
-| [gorm](https://github.com/oekit/gorm) | SQL/GORM 全家——连接池增强、框架无关 CRUD Service、仓储 | [logx](https://github.com/oekit/logx)、[pkg](https://github.com/oekit/pkg) |
-| [redis](https://github.com/oekit/redis) | Redis 全家——客户端封装、缓存后端、分布式锁 | [concurrency](https://github.com/oekit/concurrency)、[data](https://github.com/oekit/data)、[logx](https://github.com/oekit/logx) |
-| [httpx](https://github.com/oekit/httpx) | HTTP 客户端 + 负载均衡——服务发现/熔断/重试/指标/OTel 透传 | [concurrency](https://github.com/oekit/concurrency)、[core](https://github.com/oekit/core)、[logx](https://github.com/oekit/logx)、[metrics](https://github.com/oekit/metrics)、[registry](https://github.com/oekit/registry)、[tracing](https://github.com/oekit/tracing) |
-| [network](https://github.com/oekit/network) | 轻量网络客户端——WebSocket/NATS/MQ 抽象、连接与流工具、Octopus 推送 | [concurrency](https://github.com/oekit/concurrency)、[logx](https://github.com/oekit/logx)、[tracing](https://github.com/oekit/tracing) |
-| [timertask](https://github.com/oekit/timertask) | 分片定时任务（FNV-1a、心跳续约） | [concurrency](https://github.com/oekit/concurrency)、[logx](https://github.com/oekit/logx) |
-| [middleware](https://github.com/oekit/middleware) | Hertz 自研标准中间件栈 + contrib 桥接 + hmw | [concurrency](https://github.com/oekit/concurrency)、[core](https://github.com/oekit/core)、[logx](https://github.com/oekit/logx)、[metrics](https://github.com/oekit/metrics)、[pkg](https://github.com/oekit/pkg)、[registry](https://github.com/oekit/registry)、[tracing](https://github.com/oekit/tracing) |
-| [nns](https://github.com/oekit/nns) | NNS 服务治理客户端——provider 无关发现/配置/实例缓存 | [concurrency](https://github.com/oekit/concurrency)、[core](https://github.com/oekit/core)、[logx](https://github.com/oekit/logx)、[registry](https://github.com/oekit/registry) |
-| [nns-endpoint](https://github.com/oekit/nns-endpoint) | NNS 端点工厂——per-service 熔断、换实例重试、gRPC 池 | [concurrency](https://github.com/oekit/concurrency)、[core](https://github.com/oekit/core)、[httpx](https://github.com/oekit/httpx)、[logx](https://github.com/oekit/logx)、[metrics](https://github.com/oekit/metrics)、[nns](https://github.com/oekit/nns)、[registry](https://github.com/oekit/registry) |
-| [bootstrap](https://github.com/oekit/bootstrap) | 应用生命周期引导——bootstrap.Run 骨架 + healthz | [concurrency](https://github.com/oekit/concurrency)、[logx](https://github.com/oekit/logx) |
-| [handler](https://github.com/oekit/handler) | HTTP handler 层——通用 CRUD Handler、参数绑定、版本端点 | [concurrency](https://github.com/oekit/concurrency)、[core](https://github.com/oekit/core)、[gorm](https://github.com/oekit/gorm)、[logx](https://github.com/oekit/logx)、[metrics](https://github.com/oekit/metrics)、[middleware](https://github.com/oekit/middleware)、[pkg](https://github.com/oekit/pkg)、[registry](https://github.com/oekit/registry)、[tracing](https://github.com/oekit/tracing) |
-| [hertz](https://github.com/oekit/hertz) | Hertz 运行时集成——日志桥接、生命周期、SSE/health/metrics、适配器、OTel | [bootstrap](https://github.com/oekit/bootstrap)、[concurrency](https://github.com/oekit/concurrency)、[core](https://github.com/oekit/core)、[logx](https://github.com/oekit/logx)、[metrics](https://github.com/oekit/metrics)、[nns](https://github.com/oekit/nns)、[registry](https://github.com/oekit/registry)、[tracing](https://github.com/oekit/tracing) |
-| [kitex](https://github.com/oekit/kitex) | Kitex 生态——日志桥接、治理热更、生命周期、BizError 桥接、kitexotel | [bootstrap](https://github.com/oekit/bootstrap)、[concurrency](https://github.com/oekit/concurrency)、[core](https://github.com/oekit/core)、[logx](https://github.com/oekit/logx)、[metrics](https://github.com/oekit/metrics)、[nns](https://github.com/oekit/nns)、[pkg](https://github.com/oekit/pkg)、[registry](https://github.com/oekit/registry) |
-| [workflow](https://github.com/oekit/workflow) | 组合式流程编排——串行/并行/异步/条件分支 + Hook AOP | [concurrency](https://github.com/oekit/concurrency)、[logx](https://github.com/oekit/logx) |
-| [kitex-examples](https://github.com/oekit/kitex-examples) | Kitex echo 示例——client/server + IDL + 治理配置 | [bootstrap](https://github.com/oekit/bootstrap)、[concurrency](https://github.com/oekit/concurrency)、[core](https://github.com/oekit/core)、[kitex](https://github.com/oekit/kitex)、[logx](https://github.com/oekit/logx)、[metrics](https://github.com/oekit/metrics)、[nns](https://github.com/oekit/nns)、[pkg](https://github.com/oekit/pkg)、[registry](https://github.com/oekit/registry)、[tracing](https://github.com/oekit/tracing) |
-> 依赖严格自底向上；微库已合并为 pkg，旧微库仓已删除。
-
-> 本仓在矩阵中的位置与依赖见上表「矩阵内依赖」列。历史沿革：源自 ekit 单体库
-> （git.enjoye.top/enjoydream/ekit v0.34.0，冻结维护），2026-10 拆分为独立 module。
-
-## License
-
-MIT — 见 [LICENSE](LICENSE)
