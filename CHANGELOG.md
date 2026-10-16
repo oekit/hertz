@@ -16,9 +16,8 @@
 
 ## [v0.4.1] — 2026-10-16
 
-- **回退 v0.4.0 的更名**：恢复模块名 `github.com/oekit/hertz` 与原目录结构
-  （`hertz/` 核心子包、package hertz；health/sse/render/adaptor/metrics 回到 `hertz/` 下层）。
-  v0.4.0（hertzx 路径）发布数小时内回退，无存量消费方
+- 结构与文档收口：README 定稿（模块路径维持 `github.com/oekit/hertz`，
+  health/sse/render/adaptor/metrics 保持 `hertz/` 下层布局）
 
 ## [v0.3.6] — 2026-10-16
 
