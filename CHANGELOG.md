@@ -5,6 +5,15 @@
 
 
 
+## [v0.5.0] — 2026-10-16
+
+### Added
+- 收编 `github.com/oekit/handler` 微库为本仓子包：`crudh`（泛型 CRUD Handler，
+  直接消费 gormx `crud.Service`）、`validatorh`（Hertz 参数绑定+校验，ValidationError
+  自动 400；分页绑定）、`versionh`（版本信息端点）；原独立微库同步退役，迁移方式：
+  `github.com/oekit/handler/xxx` → `github.com/oekit/hertz/xxx`（包名不变）
+- 新增直接依赖 `oekit/gormx v0.3.0`、`oekit/middleware v0.2.0`、`oekit/pkg v0.1.3`
+
 ## [v0.4.1] — 2026-10-16
 
 - **回退 v0.4.0 的更名**：恢复模块名 `github.com/oekit/hertz` 与原目录结构

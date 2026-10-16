@@ -9,15 +9,27 @@ require (
 	github.com/oekit/bootstrap v0.4.1
 	github.com/oekit/concurrency v0.1.5
 	github.com/oekit/core v0.3.3
+	github.com/oekit/gormx v0.3.0
 	github.com/oekit/logx v0.2.0
 	github.com/oekit/metrics v0.1.5
+	github.com/oekit/middleware v0.2.0
 	github.com/oekit/nns v0.3.3
+	github.com/oekit/pkg v0.1.3
 	github.com/oekit/registry v0.2.6
 	github.com/oekit/tracing v0.2.0
 	github.com/opentracing/opentracing-go v1.2.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/redis/go-redis/v9 v9.23.0
 	github.com/vmihailenco/msgpack/v5 v5.4.1
+)
+
+require (
+	github.com/gabriel-vasile/mimetype v1.4.15 // indirect
+	github.com/go-playground/locales v0.14.1 // indirect
+	github.com/go-playground/universal-translator v0.18.1 // indirect
+	github.com/go-playground/validator/v10 v10.27.0 // indirect
+	github.com/hertz-contrib/requestid v1.1.0 // indirect
+	github.com/leodido/go-urn v1.5.0 // indirect
 )
 
 require (
@@ -72,7 +84,6 @@ require (
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.72.0 // indirect
 	github.com/prometheus/procfs v0.22.0 // indirect
-	github.com/stretchr/objx v0.5.3 // indirect
 	github.com/tidwall/gjson v1.18.0 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.2.0 // indirect
