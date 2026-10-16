@@ -1,7 +1,7 @@
 # AGENTS.md — oekit/hertz
 
 > Hertz 运行时集成——hlog 桥接、RunServer 生命周期、Shutdown Hook + health/metrics/sse/render/adaptor + registry/hertz + nns/hertz + hertzotel/hertztracer + governance/hertz
-> 当前版本：`v0.3.4` · module：`github.com/oekit/hertz` · org：[oekit = Open Easy Kit](https://oekit.github.io)
+> 当前版本：`v0.3.6` · module：`github.com/oekit/hertz` · org：[oekit = Open Easy Kit](https://oekit.github.io)
 
 ## 本仓包含
 `governance/hertz/`、`hertz/`、`hertz/adaptor/`、`hertz/health/`、`hertz/metrics/`、`hertz/render/`、`hertz/sse/`、`nns/hertz/`、`observability/tracing/instrumentation/hertzotel/`、`observability/tracing/instrumentation/hertztracer/`、`registry/hertz/`
