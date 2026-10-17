@@ -2,8 +2,42 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [Unreleased]
 
+### Added
+- **health 软依赖降级（#6）**：`health.Degraded(err)` typed error——Checker 返回后
+  `CheckResult.Status = "degraded"`、`Error` 填充，HTTP 仍 200（就绪不失败），
+  `data.status` 可为 `"degraded"` 供告警识别；硬失败（error → 503）压过降级。
+  `Degraded` 经 `Unwrap` 暴露底层错误（`errors.Is/As` 链可用）
+- **health 错误脱敏可配置（#6）**：`health.WithVerboseErrors()`（默认关闭）。
+  默认 `CheckResult.Error` 脱敏为 `"check failed"` / `"check degraded"`，
+  不暴露 `err.Error()`（防连接串/凭据经 /health 泄漏）；开启后透出底层错误。
+  timeout 标记不受影响
+- **health 空路径跳过注册（#5）**：`WithPingPath("")` / `WithHealthPath("")` /
+  `WithVersionPath("")` 各自独立跳过对应路由（三个端点互不耦合）
+- 新子包 `hertz/health/redischeck`：`RedisChecker` / `NamedRedisChecker`
+  （go-redis PING 检查器）
 
+### Changed
+- **health 私有版本响应副本删除（#5）**：`/buildVersion` 改经 `versionh.Handler`
+  直接注册（唯一实现），删除包内 `buildVersionResp` / `buildVersionHandler` 重复副本
+
+### Breaking
+- **health Redis 检查器迁出根包（#4）**：`health.RedisChecker` /
+  `health.NamedRedisChecker` 移至子包 `github.com/oekit/hertz/hertz/health/redischeck`。
+  根包 `health` 只保留核心能力（stdlib `database/sql` 的 `DBChecker` + hertz），
+  非 Redis 消费者 `go mod why -m github.com/redis/go-redis/v9` 报告
+  "main module does not need it"（已验证）。
+  **迁移**：
+  ```go
+  // 旧
+  health.NamedRedisChecker("redis", rdb)
+  // 新
+  import "github.com/oekit/hertz/hertz/health/redischeck"
+  redischeck.NamedRedisChecker("redis", rdb)
+  ```
+  未提供 Deprecated 转发器：转发签名需保留 `redis.Cmdable` 形参，会把 go-redis
+  继续绑进根包 import 图，抵消拆分收益；少量消费者直接切换 import 即可
 
 ## [v0.5.0] — 2026-10-16
 

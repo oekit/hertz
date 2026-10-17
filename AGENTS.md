@@ -4,7 +4,7 @@
 > 当前版本：`v0.4.1` · module：`github.com/oekit/hertz` · org：[oekit = Open Easy Kit](https://oekit.github.io)
 
 ## 本仓包含
-`governance/hertz/`、`hertz/`、`hertz/adaptor/`、`hertz/health/`、`hertz/metrics/`、`hertz/render/`、`hertz/sse/`、`nns/hertz/`、`observability/tracing/instrumentation/hertzotel/`、`observability/tracing/instrumentation/hertztracer/`、`registry/hertz/`
+`governance/hertz/`、`hertz/`、`hertz/adaptor/`、`hertz/health/`、`hertz/health/redischeck/`、`hertz/metrics/`、`hertz/render/`、`hertz/sse/`、`nns/hertz/`、`observability/tracing/instrumentation/hertzotel/`、`observability/tracing/instrumentation/hertztracer/`、`registry/hertz/`、`crudh/`、`validatorh/`、`versionh/`
 
 ## 硬规则速览（全矩阵适用）
 

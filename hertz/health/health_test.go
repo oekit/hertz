@@ -13,6 +13,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/common/ut"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 
+	"github.com/oekit/hertz/versionh"
 	"github.com/oekit/tracing/traceid"
 )
 
@@ -136,12 +137,12 @@ func TestNewHealthHandler_SomeCheckerFails(t *testing.T) {
 }
 
 // TestBuildVersionHandler_EnvelopeShape 验证 /buildVersion 的统一响应外壳
-// 与版本字段（与 handler/versionh.Handler 响应结构一致）。
+// 与版本字段（经 versionh.Handler 注册，响应结构一致）。
 func TestBuildVersionHandler_EnvelopeShape(t *testing.T) {
 	ctx := context.Background()
 	c := app.NewContext(0)
 
-	buildVersionHandler(ctx, c)
+	versionh.Handler(ctx, c)
 
 	if c.Response.StatusCode() != consts.StatusOK {
 		t.Fatalf("expected status 200, got %d", c.Response.StatusCode())
@@ -373,5 +374,299 @@ func TestNewHealthHandler_CheckerPanic_ErrorResult(t *testing.T) {
 	e := mustUnmarshalEnvelope(t, c.Response.Body())
 	if !strings.Contains(string(e.Data), "panicky") {
 		t.Errorf("results should mention panicking checker, got %s", string(e.Data))
+	}
+}
+
+// ==================== Degraded 软依赖降级（#6） ====================
+
+// TestNewHealthHandler_DegradedOnly 软依赖降级：仅 degraded 无硬失败时
+// HTTP 仍 200（就绪不失败），data.status="degraded" 供告警，Error 填充。
+func TestNewHealthHandler_DegradedOnly(t *testing.T) {
+	soft := NamedChecker("cache", func(ctx context.Context) error {
+		return Degraded(errors.New("redis timeout"))
+	})
+	hard := NamedChecker("db", func(ctx context.Context) error { return nil })
+
+	handler := NewHealthHandler(WithCheckers(soft, hard))
+	c := app.NewContext(0)
+	handler(context.Background(), c)
+
+	if c.Response.StatusCode() != consts.StatusOK {
+		t.Errorf("status = %d, want 200 (degraded must not fail readiness)", c.Response.StatusCode())
+	}
+	e := mustUnmarshalEnvelope(t, c.Response.Body())
+	if e.Code != 0 {
+		t.Errorf("body code = %d, want 0", e.Code)
+	}
+	if e.Message != "service degraded" {
+		t.Errorf("message = %q, want %q", e.Message, "service degraded")
+	}
+
+	var data struct {
+		Status string `json:"status"`
+		Checks []struct {
+			Name   string `json:"name"`
+			Status string `json:"status"`
+			Error  string `json:"error"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v", err)
+	}
+	if data.Status != "degraded" {
+		t.Errorf("data.status = %q, want %q", data.Status, "degraded")
+	}
+	if data.Checks[0].Status != "degraded" {
+		t.Errorf("checks[0].status = %q, want %q", data.Checks[0].Status, "degraded")
+	}
+	if data.Checks[0].Error == "" {
+		t.Error("degraded check should fill Error field")
+	}
+	if data.Checks[1].Status != "ok" {
+		t.Errorf("checks[1].status = %q, want %q", data.Checks[1].Status, "ok")
+	}
+}
+
+// TestNewHealthHandler_DegradedPlusError 硬失败压过降级：任一 error → 503。
+func TestNewHealthHandler_DegradedPlusError(t *testing.T) {
+	soft := NamedChecker("cache", func(ctx context.Context) error {
+		return Degraded(errors.New("cache down"))
+	})
+	hard := NamedChecker("db", func(ctx context.Context) error {
+		return errors.New("db down")
+	})
+
+	handler := NewHealthHandler(WithCheckers(soft, hard))
+	c := app.NewContext(0)
+	handler(context.Background(), c)
+
+	if c.Response.StatusCode() != consts.StatusServiceUnavailable {
+		t.Errorf("status = %d, want 503", c.Response.StatusCode())
+	}
+	e := mustUnmarshalEnvelope(t, c.Response.Body())
+	var data struct {
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v", err)
+	}
+	if data.Status != "error" {
+		t.Errorf("data.status = %q, want %q", data.Status, "error")
+	}
+}
+
+// TestNewHealthHandler_DegradedUnwrap Degraded(err) 支持 errors.Unwrap 链，
+// 且不因总超时被误改判为 timeout。
+func TestNewHealthHandler_DegradedUnwrap(t *testing.T) {
+	base := errors.New("connection refused")
+	if !errors.Is(Degraded(base), base) {
+		t.Error("Degraded should wrap via Unwrap so errors.Is works")
+	}
+	var deg *DegradedError
+	if !errors.As(Degraded(base), &deg) {
+		t.Fatal("errors.As should find DegradedError")
+	}
+	if deg.Unwrap() != base {
+		t.Errorf("Unwrap = %v, want %v", deg.Unwrap(), base)
+	}
+
+	// 总超时窗口内 checker 返回 Degraded：仍记 degraded，不改判 timeout
+	handler := NewHealthHandler(
+		WithCheckers(NamedChecker("soft", func(ctx context.Context) error {
+			return Degraded(errors.New("soft down"))
+		})),
+		WithCheckTimeout(time.Second),
+	)
+	c := app.NewContext(0)
+	handler(context.Background(), c)
+	e := mustUnmarshalEnvelope(t, c.Response.Body())
+	var data struct {
+		Checks []struct {
+			Status string `json:"status"`
+			Error  string `json:"error"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v", err)
+	}
+	if data.Checks[0].Status != "degraded" {
+		t.Errorf("status = %q, want degraded (soft-dep semantics win over timeout)", data.Checks[0].Status)
+	}
+}
+
+// ==================== VerboseErrors 错误脱敏（#6） ====================
+
+// TestNewHealthHandler_ErrorRedactedByDefault 默认脱敏：Error = "check failed"，
+// 不暴露底层 err.Error()（防连接串/凭据经 /health 泄漏）。
+func TestNewHealthHandler_ErrorRedactedByDefault(t *testing.T) {
+	handler := NewHealthHandler(WithCheckers(
+		NamedChecker("db", func(ctx context.Context) error {
+			return errors.New("dial tcp://user:secret@10.0.0.1:6379: connect refused")
+		}),
+	))
+	c := app.NewContext(0)
+	handler(context.Background(), c)
+
+	e := mustUnmarshalEnvelope(t, c.Response.Body())
+	var data struct {
+		Checks []struct {
+			Error string `json:"error"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v", err)
+	}
+	if data.Checks[0].Error != "check failed" {
+		t.Errorf("Error = %q, want %q (must be redacted by default)", data.Checks[0].Error, "check failed")
+	}
+	if strings.Contains(string(e.Data), "secret") {
+		t.Errorf("verbose-off must not leak err.Error(), got %s", e.Data)
+	}
+}
+
+// TestNewHealthHandler_VerboseErrors WithVerboseErrors() 开启后
+// CheckResult.Error 暴露 err.Error()。
+func TestNewHealthHandler_VerboseErrors(t *testing.T) {
+	handler := NewHealthHandler(
+		WithCheckers(NamedChecker("db", func(ctx context.Context) error {
+			return errors.New("dial tcp: connection refused")
+		})),
+		WithVerboseErrors(),
+	)
+	c := app.NewContext(0)
+	handler(context.Background(), c)
+
+	e := mustUnmarshalEnvelope(t, c.Response.Body())
+	var data struct {
+		Checks []struct {
+			Error string `json:"error"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v", err)
+	}
+	if data.Checks[0].Error != "dial tcp: connection refused" {
+		t.Errorf("Error = %q, want %q (verbose should expose err.Error())",
+			data.Checks[0].Error, "dial tcp: connection refused")
+	}
+}
+
+// TestNewHealthHandler_VerboseDegraded verbose 开启时 degraded 也透出底层错误。
+func TestNewHealthHandler_VerboseDegraded(t *testing.T) {
+	handler := NewHealthHandler(
+		WithCheckers(NamedChecker("cache", func(ctx context.Context) error {
+			return Degraded(errors.New("cache miss rate high"))
+		})),
+		WithVerboseErrors(),
+	)
+	c := app.NewContext(0)
+	handler(context.Background(), c)
+
+	e := mustUnmarshalEnvelope(t, c.Response.Body())
+	var data struct {
+		Checks []struct {
+			Status string `json:"status"`
+			Error  string `json:"error"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v", err)
+	}
+	if data.Checks[0].Status != "degraded" {
+		t.Errorf("status = %q, want degraded", data.Checks[0].Status)
+	}
+	if data.Checks[0].Error != "cache miss rate high" {
+		t.Errorf("Error = %q, want %q", data.Checks[0].Error, "cache miss rate high")
+	}
+}
+
+// TestNewHealthHandler_TimeoutStillRedacted timeout 文案不随 verbose 改变
+// （本身就是脱敏标记，不携带底层细节）。
+func TestNewHealthHandler_TimeoutStillRedacted(t *testing.T) {
+	hung := NamedChecker("hung", func(ctx context.Context) error {
+		time.Sleep(2 * time.Second)
+		return nil
+	})
+	handler := NewHealthHandler(
+		WithCheckers(hung),
+		WithCheckTimeout(50*time.Millisecond),
+		WithVerboseErrors(),
+	)
+	c := app.NewContext(0)
+	handler(context.Background(), c)
+
+	e := mustUnmarshalEnvelope(t, c.Response.Body())
+	var data struct {
+		Checks []struct {
+			Error string `json:"error"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v", err)
+	}
+	if data.Checks[0].Error != "timeout" {
+		t.Errorf("Error = %q, want %q", data.Checks[0].Error, "timeout")
+	}
+}
+
+// ==================== 空路径跳过注册（#5） ====================
+
+// TestRegisterHealthRoutes_EmptyPathSkips 空路径 = 跳过该路由注册，
+// 三个端点各自独立可关。
+func TestRegisterHealthRoutes_EmptyPathSkips(t *testing.T) {
+	// 全部跳过：所有默认路径均 404
+	h := server.New(server.WithHostPorts("127.0.0.1:0"))
+	RegisterHealthRoutes(h,
+		WithPingPath(""), WithHealthPath(""), WithVersionPath(""),
+	)
+	for _, path := range []string{"/ping", "/health", "/buildVersion"} {
+		resp := ut.PerformRequest(h.Engine, consts.MethodGet, path, nil).Result()
+		if resp.StatusCode() == consts.StatusOK {
+			t.Errorf("GET %s = 200, want 404 (empty path should skip registration)", path)
+		}
+	}
+
+	// 只留 /ping：/health 与 /buildVersion 404
+	h2 := server.New(server.WithHostPorts("127.0.0.1:0"))
+	RegisterHealthRoutes(h2, WithHealthPath(""), WithVersionPath(""))
+	resp := ut.PerformRequest(h2.Engine, consts.MethodGet, "/ping", nil).Result()
+	if resp.StatusCode() != consts.StatusOK {
+		t.Errorf("GET /ping = %d, want 200", resp.StatusCode())
+	}
+	for _, path := range []string{"/health", "/buildVersion"} {
+		resp := ut.PerformRequest(h2.Engine, consts.MethodGet, path, nil).Result()
+		if resp.StatusCode() == consts.StatusOK {
+			t.Errorf("GET %s = 200, want 404 (should be skipped)", path)
+		}
+	}
+
+	// 只留 /buildVersion
+	h3 := server.New(server.WithHostPorts("127.0.0.1:0"))
+	RegisterHealthRoutes(h3, WithPingPath(""), WithHealthPath(""))
+	resp = ut.PerformRequest(h3.Engine, consts.MethodGet, "/buildVersion", nil).Result()
+	if resp.StatusCode() != consts.StatusOK {
+		t.Errorf("GET /buildVersion = %d, want 200", resp.StatusCode())
+	}
+}
+
+// TestRegisterHealthRoutes_VersionUsesVersionh 确认 /buildVersion 经
+// versionh.Handler 注册（私有 buildVersionHandler 副本已删除）。
+func TestRegisterHealthRoutes_VersionUsesVersionh(t *testing.T) {
+	h := server.New(server.WithHostPorts("127.0.0.1:0"))
+	RegisterHealthRoutes(h, WithPingPath(""), WithHealthPath(""))
+
+	resp := ut.PerformRequest(h.Engine, consts.MethodGet, "/buildVersion", nil).Result()
+	e := mustUnmarshalEnvelope(t, resp.Body())
+	if e.Code != 0 || e.Message != "ok" {
+		t.Errorf("envelope = %+v, want code=0 message=ok (versionh.Handler shape)", e)
+	}
+	var data struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v", err)
+	}
+	if data.Version == "" {
+		t.Error("expected non-empty version from versionh.Handler")
 	}
 }

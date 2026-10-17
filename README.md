@@ -15,7 +15,8 @@ go get github.com/oekit/hertz@v0.5.0
 
 为 CloudWeGo Hertz 提供生产级运行时集成：hlog→logx 日志桥接（caller 归属已修正）、
 `RunServer` 接 bootstrap 优雅退出（`AddShutdownHook` 支持关停前刷数据）、`server.WithExitWaitTime`
-排空调优；子包 `health`（K8s 探针）、`sse`（官方 protocol/sse 封装 + LastEventID 续传）、
+排空调优；子包 `health`（K8s 探针，支持 `Degraded` 软依赖降级 + 空路径跳过注册；
+Redis checker 在 `health/redischeck` 子包，核心包零 go-redis）、`sse`（官方 protocol/sse 封装 + LastEventID 续传）、
 `metrics`（Prometheus 暴露）、`render`/`adaptor`（net/http 互转）、`governance/hertz`
 （动态限流/超时中间件）、`registry/hertz` 与 `nns/hertz`（注册发现）、`observability`
 （hertzotel/hertztracer 链路）、`crudh`/`validatorh`/`versionh`（泛型 CRUD Handler、

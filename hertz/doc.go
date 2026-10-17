@@ -6,11 +6,12 @@
 //     server 启动失败（如端口占用）时自动触发 RequestShutdown 优雅关机，避免进程"假活"
 //
 // 子包（推荐新代码直接使用子包）：
-//   - hertz/health: 健康检查端点（/ping、/health、/buildVersion）+ Redis/DB checker
+//   - hertz/health: 健康检查端点（/ping、/health、/buildVersion）+ DB checker
+//     （Redis checker 在子包 hertz/health/redischeck）
 //   - hertz/metrics: Prometheus /metrics 端点（gzip/OpenMetrics 协商透传）
 //   - hertz/sse: Server-Sent Events 流式推送（官方 protocol/sse 的并发安全封装）
 //   - OTel tracing 见 observability/tracing/instrumentation/hertzotel（server/client 全量能力）
-//   - trace_id 中间件见 middleware/traceid/hmw（FromRequestContext + Middleware）
+//   - trace_id 中间件见 middleware/hmw（FromRequestContext + Middleware）
 //
 // # 完整生命周期示例
 //
@@ -29,8 +30,9 @@
 //	    h.Use(mw.DefaultMiddleware(mw.StackConfig{SkipPaths: []string{"/healthz"}})...)
 //
 //	    // 健康检查 + 指标（在 RunServer 之前注册，确保端点随 server 一起就绪）
+//	    // Redis 检查器在子包 redischeck；软依赖用 health.Degraded(err) 降级
 //	    health.RegisterHealthRoutes(h, health.WithCheckers(
-//	        health.NamedRedisChecker("redis", rdb),
+//	        redischeck.NamedRedisChecker("redis", rdb),
 //	        health.NamedDBChecker("mysql", sqlDB),
 //	    ))
 //	    hmetrics.InitAndRegister("my-http", h)
