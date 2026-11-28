@@ -4,8 +4,8 @@
 // 可以随意伪造 XFF，于是限流 key / 审计 / 访问控制三处的 IP 口径只能各写一遍、
 // 各自漂移（有的从左向右取 XFF 第一个值，把攻击者伪造的值当成客户端 IP）。
 //
-// 本包把「采信判定」交给 pkg/convert.ResolveClientIP——与 net/http 侧
-// pkg/convert.GetClientIP 同一份实现；Hertz 侧只负责把对端地址与代理头取出来。
+// 本包把「采信判定」交给 pkg/convert.ResolveClientIPWithSet（判定本体与
+// 清单形态 ResolveClientIP 共用）；Hertz 侧只负责把对端地址与代理头取出来。
 //
 // 热路径形态（#174/#237）：清单形态的 GetClientIP / GetClientIPWithXRI 按清单
 // 身份（切片底层数组 + 长度）做 O(1) 快缓存，每份清单只 ParseCIDR 一次；缓存
@@ -67,7 +67,7 @@ func GetClientIP(c *app.RequestContext, trustedProxies []string) string {
 }
 
 // GetClientIPWithDefaultProxies 用 pkg/convert 的默认可信代理列表（内网 + 回环）
-// 解析客户端 IP——与 net/http 侧 pkg/convert.GetClientIP 的默认口径一致。
+// 解析客户端 IP——默认口径单源来自 pkg/convert.DefaultTrustedProxies。
 func GetClientIPWithDefaultProxies(c *app.RequestContext) string {
 	return GetClientIP(c, defaultTrustedProxiesList)
 }
