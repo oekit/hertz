@@ -163,7 +163,7 @@ func TestGetClientIP_RealRequestUntrustedPeer(t *testing.T) {
 }
 
 // TestGetClientIPWithDefaultProxies_RealRequest 默认可信网段含 127.0.0.0/8，
-// 与 net/http 侧 pkg/convert.GetClientIP 的默认口径一致。
+// 与 pkg/convert.DefaultTrustedProxies 的默认口径一致。
 func TestGetClientIPWithDefaultProxies_RealRequest(t *testing.T) {
 	addr, cleanup := startIPServer(t, GetClientIPWithDefaultProxies)
 	defer cleanup()
