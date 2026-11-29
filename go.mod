@@ -7,7 +7,7 @@ require (
 	github.com/hertz-contrib/obs-opentelemetry/tracing v0.4.1
 	github.com/hertz-contrib/tracer v0.0.0-20230215022931-b246a2eb0173
 	github.com/oekit/authx v0.15.0
-	github.com/oekit/bootstrap v0.7.15
+	github.com/oekit/bootstrap v0.7.16
 	github.com/oekit/concurrency v0.41.0
 	github.com/oekit/core v0.19.0
 	github.com/oekit/core/transport/hertzbridge v0.1.0
