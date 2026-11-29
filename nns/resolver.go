@@ -39,6 +39,12 @@ var _ discovery.Resolver = (*nnsResolver)(nil)
 //
 //	nnshertz.NewResolver(nnsc.ServiceClient())
 func NewResolver(c *nnsclient.ServiceClient) discovery.Resolver {
+	if c == nil {
+		// kitex#315 口径回移（hertz#414）：nil client 拖到运行期在
+		// c.GetInstances 处炸，堆栈离「传错了」的调用点很远——构造期
+		// fail-fast，与 kitex/nns NewResolver 同守卫。
+		panic("nnshertz.NewResolver: client must not be nil")
+	}
 	return &nnsResolver{
 		core: sdbridge.NewResolverCore(c.GetInstances, resolverName, resolverErrPrefix),
 	}
