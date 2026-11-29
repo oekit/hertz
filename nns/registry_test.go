@@ -56,7 +56,7 @@ func TestNnsRegistry_DeregisterKeepsTagsAndWeight(t *testing.T) {
 	nnsc := nnsclient.New(
 		nnsclient.WithRegistrar(fr),
 	)
-	defer nnsc.Close()
+	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	reg := NewRegistry(nnsc, WithDefaultWeight(99))
 
@@ -140,7 +140,7 @@ func TestNewRegistry_NilClientPanics(t *testing.T) {
 func TestRegistry_RegisterContext_PassesCtx(t *testing.T) {
 	fr := &ctxRecordingRegistrar{}
 	nnsc := nnsclient.New(nnsclient.WithRegistrar(fr))
-	defer nnsc.Close()
+	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	reg := NewRegistry(nnsc)
 
@@ -180,7 +180,7 @@ func TestRegistry_RegisterContext_PassesCtx(t *testing.T) {
 func TestRegistry_Register_TimeoutBudget(t *testing.T) {
 	fr := &ctxRecordingRegistrar{}
 	nnsc := nnsclient.New(nnsclient.WithRegistrar(fr))
-	defer nnsc.Close()
+	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	reg := NewRegistry(nnsc)
 
