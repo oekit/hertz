@@ -11,11 +11,14 @@ import (
 	pkgsse "github.com/oekit/pkg/sse"
 )
 
-// 本文件是 pkg/sse 内核（Hub/Event/ReplayFunc/「订阅先于回放」去重）的 Hertz
-// 形态装配（#302）：实时面、取数面与游标/回放/去重内核直接复用
-// github.com/oekit/pkg/sse（v0.51.0 起导出 ParseCursor/ReplaySince/Cursor），
-// 本包只补 Hertz 侧的两处传输差异——游标头读取与帧写出。帧序列化、心跳与
-// 慢消费者自愈语义与 pkg/sse 逐条对齐（帧字节一致，见各处注记）。
+// 本文件是 pkg/sse 应答器的 Hertz 传输薄壳（#302 确立内核复用，2026-11-29
+// 治理收编完成薄壳化）：构造选项、缺省值与非法值判定单源委托
+// github.com/oekit/pkg/sse——[ResponderOption] 即 [pkgsse.ResponderOption]
+// 别名、装配经 [pkgsse.NewResponder]、心跳配置经其读出面取回。实时面、
+// 取数面与游标/回放/去重内核直接复用 pkg/sse（v0.51.0 起导出
+// ParseCursor/ReplaySince/Cursor），本包只补 Hertz 侧的三处传输差异——
+// 游标头读取、帧写出与写失败断开检测。帧序列化、心跳与慢消费者自愈语义
+// 与 pkg/sse 逐条对齐（帧字节一致，见各处注记）。
 //
 // 用法（端点接入 ≤10 行）：
 //
@@ -27,17 +30,17 @@ import (
 //	// 事件落库成功后广播实时面（ID 由宿主单调递增分配）：
 //	hub.Emit(pkgsse.Event{ID: next, Type: "run.step", Data: string(json)})
 
-// defaultHeartbeatComment 心跳注释帧缺省文案（与 pkg/sse 缺省一致）。
-const defaultHeartbeatComment = ": keepalive"
-
 // Responder SSE 游标回放应答器（Hertz 形态）：一条连接承担「响应头四件套
 // → 订阅先于回放 → 按事件 ID 幂等跳帧 → 心跳注释帧保活 → 断开即退订」
 // 全套语义，与 pkg/sse.Responder 同一契约、同一内核（pkg/sse.Source +
-// pkg/sse.ReplayFunc），差异仅在传输适配（#302）。
+// pkg/sse.ReplayFunc），差异仅在传输适配（#302）。构造经 [pkgsse.NewResponder]
+// 单源完成——nil 校验、缺省心跳配置与选项应用不在本包另写一份。
 //
 // 断开检测口径：Hertz HTTP/1 引擎传给 handler 的 ctx 不随客户端断开取消，
 // 断开由**写失败**发现（每帧/每次心跳都 flush，死连接在下一个心跳间隔内
-// 暴露）——defer cancel 退订，Hub 不留死订阅。
+// 暴露）——defer cancel 退订，Hub 不留死订阅。也因此本包不设 pkg/sse 的
+// ctx 感知回放入口（NewResponderCtx/ReplayFuncCtx）：handler ctx 不会断开
+// 取消，ctx 感知回放在 Hertz 侧无收益。
 type Responder struct {
 	src       pkgsse.Source
 	replay    pkgsse.ReplayFunc
@@ -45,52 +48,39 @@ type Responder struct {
 	comment   string
 }
 
-// ResponderOption Responder 的构造选项（仓规禁裸 Option）。
-type ResponderOption func(*Responder)
+// ResponderOption Responder 的构造选项——[pkgsse.ResponderOption] 的类型
+// 别名（2026-11-29 收编）：选项定义与校验单源于 pkg/sse，两侧选项可互换
+// （同一底层函数类型）。⚠ 底层身份随收编变为 func(*pkgsse.Responder)：
+// 自定义选项的接收参数写 `func(r *pkgsse.Responder)` 即可（同型迁移，
+// 签名面不变）。
+type ResponderOption = pkgsse.ResponderOption
 
 // WithHeartbeat 覆盖心跳间隔（缺省 [pkgsse.DefaultHeartbeat] 15s）。非正数
-// panic（构造期 fail-fast，仓规总则①）。
-func WithHeartbeat(d time.Duration) ResponderOption {
-	return func(r *Responder) {
-		if d <= 0 {
-			panic("sse: WithHeartbeat 间隔必须为正数（fail-fast，仓规总则①）")
-		}
-		r.heartbeat = d
-	}
-}
+// panic（构造期 fail-fast，仓规总则①）。实现单源委托 [pkgsse.WithHeartbeat]
+// ——校验只在 pkg/sse 一份。
+func WithHeartbeat(d time.Duration) ResponderOption { return pkgsse.WithHeartbeat(d) }
 
-// WithHeartbeatComment 覆盖心跳注释帧文案（缺省 `: keepalive`）。必须是
-// 冒号开头的单行注释——SSE 里冒号开头才是客户端忽略的注释帧，非注释
-// 形态会被 EventSource 当事件解析。非法值 panic（构造期 fail-fast）。
+// WithHeartbeatComment 覆盖心跳注释帧文案（缺省 [pkgsse.DefaultHeartbeatComment]
+// 即 `: keepalive`）。必须是冒号开头的单行注释——SSE 里冒号开头才是客户端
+// 忽略的注释帧，非注释形态会被 EventSource 当事件解析。非法值 panic
+// （构造期 fail-fast）。实现单源委托 [pkgsse.WithHeartbeatComment]。
 func WithHeartbeatComment(comment string) ResponderOption {
-	return func(r *Responder) {
-		if !validComment(comment) {
-			panic("sse: WithHeartbeatComment 必须是冒号开头且不含换行的注释（fail-fast，仓规总则①）")
-		}
-		r.comment = comment
-	}
+	return pkgsse.WithHeartbeatComment(comment)
 }
 
 // NewResponder 建立应答器。src 为实时面（[pkgsse.Hub] 或宿主自有
 // [pkgsse.Source] 实现），replay 为取数面；二者 nil panic（构造期 fail-fast，
-// 仓规总则①）。
+// 仓规总则①）。装配与校验单源委托 [pkgsse.NewResponder]，再经其配置读出面
+// （[pkgsse.Responder.Heartbeat]/[pkgsse.Responder.HeartbeatComment]）取回
+// 应用选项后的心跳配置，驱动本传输的写帧/心跳循环——本包不留第二份缺省值。
 func NewResponder(src pkgsse.Source, replay pkgsse.ReplayFunc, opts ...ResponderOption) *Responder {
-	if src == nil {
-		panic("sse: NewResponder 缺实时面 Source（fail-fast，仓规总则①）")
-	}
-	if replay == nil {
-		panic("sse: NewResponder 缺游标回放 ReplayFunc（fail-fast，仓规总则①）")
-	}
-	r := &Responder{
+	core := pkgsse.NewResponder(src, replay, opts...) // nil 校验 + 缺省 + 选项应用：单源
+	return &Responder{
 		src:       src,
 		replay:    replay,
-		heartbeat: pkgsse.DefaultHeartbeat,
-		comment:   defaultHeartbeatComment,
+		heartbeat: core.Heartbeat(),
+		comment:   core.HeartbeatComment(),
 	}
-	for _, opt := range opts {
-		opt(r)
-	}
-	return r
 }
 
 // Serve 应答一条 SSE 流（app.HandlerFunc 形态，直接挂路由：
@@ -182,18 +172,4 @@ func writeHeartbeat(s *Stream, comment string) error {
 		return err
 	}
 	return s.Write(&Event{})
-}
-
-// validComment 心跳注释合法性：冒号开头、单行（SSE 注释帧形态约束）。
-func validComment(s string) bool {
-	return len(s) > 0 && s[0] == ':' && !containsNewline(s)
-}
-
-func containsNewline(s string) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] == '\n' || s[i] == '\r' {
-			return true
-		}
-	}
-	return false
 }
