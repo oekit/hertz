@@ -40,7 +40,7 @@ require (
 	github.com/oekit/authx v0.15.0 // indirect
 	github.com/oekit/concurrency v0.41.0 // indirect
 	github.com/oekit/core v0.19.0 // indirect
-	github.com/oekit/core/transport/hertzbridge v0.1.0 // indirect
+	github.com/oekit/core/transport/hertzbridge v0.1.1 // indirect
 	github.com/oekit/logx v0.13.0 // indirect
 	github.com/oekit/metrics v0.4.3 // indirect
 	github.com/oekit/registry v0.9.0 // indirect
