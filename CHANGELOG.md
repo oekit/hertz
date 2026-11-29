@@ -1,5 +1,7 @@
 ## [v0.16.0] — 2026-11-30
 
+- refactor(nns): registry 胶水薄壳化——配置面/兜底链/预算化(反)注册下沉单源 github.com/oekit/nns/registry（治理审计「nns registry 下沉」，oekit#262 台账项，nns#296 随 v0.13.0 首发）——WithDefaultWeight/WithDefaultServiceName/WithRegisterTimeout/WithDeregisterTimeout 四选项与 resolveServiceName 三级兜底链、mock 门控、预算化 (反)注册骨架全部下沉；本仓 nns/registry.go 保留 Hertz 特化薄壳（*hregistry.Info 转换、Registry 接口满足、ctx 扩展点 ContextRegistry/RegisterContext/DeregisterContext）。行为面：错误/panic 前缀统一为 "nns registry: ..."（原 "nns-hertz registry: "，调用方不应解析文案）；mock 门控、三级兜底、3s 缺省预算、权重 10 缺省逐字保持。同波：nns.New→nnsnacos.New 测试缝迁移 7 处（nns v0.13.0 消费方迁移，nns#289）；地板全量随迁（middleware v0.25.0/core v0.21.0/registry v0.10.0/logx v0.14.0/concurrency v0.42.0/pkg v0.65.0/nns v0.13.0+nns/nacos v0.1.0）。关联问题单：oekit#262、hertz#408。
+
 - refactor(sse): hertz/sse 收编为 pkg/sse 薄壳——消除 8 函数同名近重复（#408，PR #409）。ResponderOption 变为 pkgsse.ResponderOption 别名；WithHeartbeat/WithHeartbeatComment 单行委托；装配改由 pkgsse.NewResponder 单源后读回生效配置（新增 pkg v0.63.0 的 Heartbeat/HeartbeatComment 读回接口）；删除 validComment/containsNewline/defaultHeartbeatComment 本地复制品。wire 字节与 panic 语义不变（存量回归套件零改动通过）。消费者只经 Stream 使用 sse（零适配）。BREAKING（模块图）：ResponderOption 底层类型 func(*pkgsse.Responder)——手写自定义 option 为 func(*sse.Responder) 的调用方需改别名类型；常规 NewResponder(...WithHeartbeat(...)) 调用点不受影响。pkg 地板随迁 v0.63.0。
 
 关联问题单：hertz#408。

@@ -7,16 +7,16 @@ require (
 	github.com/hertz-contrib/obs-opentelemetry/tracing v0.4.1
 	github.com/hertz-contrib/tracer v0.0.0-20230215022931-b246a2eb0173
 	github.com/oekit/bootstrap v0.7.16
-	github.com/oekit/concurrency v0.41.0
-	github.com/oekit/core v0.20.0
+	github.com/oekit/concurrency v0.42.0
+	github.com/oekit/core v0.21.0
 	github.com/oekit/core/transport/hertzbridge v0.1.1
-	github.com/oekit/logx v0.13.0
+	github.com/oekit/logx v0.14.0
 	github.com/oekit/metrics v0.4.3
-	github.com/oekit/middleware v0.24.0
+	github.com/oekit/middleware v0.25.0
 	github.com/oekit/nns v0.13.0
 	github.com/oekit/nns/nacos v0.1.0
-	github.com/oekit/pkg v0.63.0
-	github.com/oekit/registry v0.9.0
+	github.com/oekit/pkg v0.65.0
+	github.com/oekit/registry v0.10.0
 	github.com/oekit/registry/nacos v0.2.0
 	github.com/oekit/tracing v0.5.0
 	github.com/opentracing/opentracing-go v1.2.0
@@ -27,6 +27,7 @@ require (
 
 require (
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
+	github.com/oekit/authx v0.16.0 // indirect
 	github.com/oekit/registry/nacosimpl v0.3.0 // indirect
 	go.opentelemetry.io/otel/exporters/stdout/stdouttrace v1.45.0 // indirect
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
