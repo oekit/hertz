@@ -13,7 +13,7 @@ require (
 	github.com/oekit/logx v0.14.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/middleware v0.26.0
-	github.com/oekit/nns v0.12.0
+	github.com/oekit/nns v0.13.0
 	github.com/oekit/nns/nacos v0.1.0
 	github.com/oekit/pkg v0.65.0
 	github.com/oekit/registry v0.10.0
