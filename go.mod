@@ -13,6 +13,8 @@ require (
 	github.com/oekit/logx v0.13.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/middleware v0.24.0
+	// TODO(refactor/nns-registry-sink): 合入前需将 github.com/oekit/nns 地板 bump 至
+	// 含 registry 子包的首发版本（预计 v0.13.0，oekit/nns#296 合入后发版）。
 	github.com/oekit/nns v0.11.0
 	github.com/oekit/pkg v0.63.0
 	github.com/oekit/registry v0.9.0
