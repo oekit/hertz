@@ -8,10 +8,10 @@ require (
 	github.com/hertz-contrib/tracer v0.0.0-20230215022931-b246a2eb0173
 	github.com/oekit/authx v0.14.0
 	github.com/oekit/bootstrap v0.7.15
-	github.com/oekit/concurrency v0.40.0
+	github.com/oekit/concurrency v0.41.0
 	github.com/oekit/core v0.18.0
 	github.com/oekit/gormx v0.15.3
-	github.com/oekit/logx v0.12.1
+	github.com/oekit/logx v0.13.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/middleware v0.23.1
 	github.com/oekit/nns v0.10.2
