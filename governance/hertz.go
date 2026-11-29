@@ -1,26 +1,24 @@
-// Package govhertz 把 governance.Store 消费成 hertz server 治理中间件
+// Package govhertz 把 gov.Store 消费成 hertz server 治理中间件
 // (audit 5.2 阶段 1:hertz 侧治理)。kitex 侧继续用既有 NewGovernanceConfig,
 // 阶段 2 迁移到同一份模板。
 //
 // 用法(bootstrap.Run 内):
 //
-//	store := governance.NewStore(nil)
-//	// Nacos 监听回调里:cfg, _ := governance.Parse(data); store.Update(cfg)
+//	store := gov.NewStore(nil)
+//	// Nacos 监听回调里:cfg, _ := gov.Parse(data); store.Update(cfg)
 //	h.Use(govhertz.NewLimiterMiddleware(store))  // 超限 429
 //	h.Use(govhertz.NewTimeoutMiddleware(store))  // 注入 per-request deadline
 package govhertz
 
 import (
 	"context"
-	"math"
 	"net/http"
-	"strconv"
 	"sync"
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
 
-	"github.com/oekit/core/governance"
+	gov "github.com/oekit/core/governance"
 	mw "github.com/oekit/middleware"
 )
 
@@ -43,7 +41,7 @@ func routePath(c *app.RequestContext) string {
 // 上限钳制自然收敛,不需要重建。
 type bucket struct {
 	gen    int64 // 已生效策略的配置代际(store 版本,单调递增)
-	policy governance.LimiterPolicy
+	policy gov.LimiterPolicy
 	mu     sync.Mutex
 	tokens float64
 	last   time.Time
@@ -52,7 +50,7 @@ type bucket struct {
 // bucketCapacity 返回策略的桶容量（core LimiterPolicy 口径）：Burst，0 时
 // 取 Rate。桶的初始令牌数（[newBucket]）与上限钳制（allow）必须同一来源——
 // 两套口径会让突发上限实际不生效（#234）。
-func bucketCapacity(pol governance.LimiterPolicy) int {
+func bucketCapacity(pol gov.LimiterPolicy) int {
 	if pol.Burst > 0 {
 		return pol.Burst
 	}
@@ -75,7 +73,7 @@ func (b *bucket) allow(now time.Time) (bool, time.Duration) {
 		b.tokens = float64(burst)
 	}
 	if b.tokens < 1 {
-		// Rate>0 由 governance.Parse→Validate 保证(limiter.rate must be > 0);
+		// Rate>0 由 gov.Parse→Validate 保证(limiter.rate must be > 0);
 		// 0 值防御性回退为不给出等待时长(0 经 setRateLimitRejectHeaders 的
 		// 下限钳制仍回 Retry-After: 1)。
 		if b.policy.Rate <= 0 {
@@ -94,7 +92,7 @@ func (b *bucket) allow(now time.Time) (bool, time.Duration) {
 // 放行 1 个，其余全 429，突发上限在新桶上不生效。初始存量改用与容量同一
 // 来源的 [bucketCapacity]（Burst，0 时取 Rate），与令牌桶模型的标准语义
 // （新桶满）一致。
-func newBucket(gen int64, pol governance.LimiterPolicy, now time.Time) *bucket {
+func newBucket(gen int64, pol gov.LimiterPolicy, now time.Time) *bucket {
 	return &bucket{gen: gen, policy: pol, tokens: float64(bucketCapacity(pol)), last: now}
 }
 
@@ -106,7 +104,7 @@ func newBucket(gen int64, pol governance.LimiterPolicy, now time.Time) *bucket {
 // 并把 tokens 清零重置成 P1.Rate;flap 窗口内反复发生等价一次突发放行。
 // 改为「代际大者为准」后旧快照按桶内现策略执行;新快照改写时保留桶态,
 // 已消耗的配额不因配置切换被凭空补满。
-func applySnapshot(b *bucket, pol governance.LimiterPolicy, gen int64) {
+func applySnapshot(b *bucket, pol gov.LimiterPolicy, gen int64) {
 	// 代际比较与策略替换必须整体持锁:allow 在锁内读 policy,锁外读写构成 data race
 	b.mu.Lock()
 	if gen > b.gen {
@@ -133,9 +131,9 @@ func applySnapshot(b *bucket, pol governance.LimiterPolicy, gen int64) {
 // 桶按**命中的配置键**分片(而非原始请求路径):精确策略 "POST:/order" 仍按
 // path 独立计数;前缀/全局策略下同组 path 共享一个桶(高基数 path 不会撑爆
 // 桶表,且聚合容量与配置语义一致)。
-func NewLimiterMiddleware(store *governance.Store) app.HandlerFunc {
+func NewLimiterMiddleware(store *gov.Store) app.HandlerFunc {
 	if store == nil {
-		panic("hertz/governance: NewLimiterMiddleware requires non-nil governance.Store")
+		panic("hertz/governance: NewLimiterMiddleware requires non-nil gov.Store")
 	}
 	var buckets sync.Map // 命中的配置键 → *bucket
 	return func(ctx context.Context, c *app.RequestContext) {
@@ -166,7 +164,7 @@ func NewLimiterMiddleware(store *governance.Store) app.HandlerFunc {
 			// trace_id 经 hmw.FromRequestContext 提取、写完 Abort)。govhertz
 			// 是并发治理薄适配层,复用 mw.ErrorResp 而非本地再造信封同构体:
 			// 同进程统一响应面只此一套,StatusMapper/信封字段变化不会漂移。
-			setRateLimitRejectHeaders(c, wait)
+			mw.SetRateLimitRejectHeaders(c, wait) // middleware#347 导出面（本包逐字副本退役）
 			mw.ErrorResp(c, http.StatusTooManyRequests, "too many requests")
 			return
 		}
@@ -174,24 +172,9 @@ func NewLimiterMiddleware(store *governance.Store) app.HandlerFunc {
 	}
 }
 
-// 限流拒绝响应头(#343,名称对齐 mw.RateLimitMiddleware 的同名常量)。
-const (
-	headerRetryAfter     = "Retry-After"
-	headerRateLimitReset = "X-RateLimit-Reset"
-)
-
-// setRateLimitRejectHeaders 写限流拒绝响应头(#343,口径对齐 mw 的
-// setRateLimitRejectHeaders——该函数在 middleware 仓未导出,这里同构本地化):
-// Retry-After 按 delay-seconds 口径向上取整、下限 1(0 会被客户端解读为
-// 「立即重试」,与被拒语义矛盾);X-RateLimit-Reset 为配额恢复时刻(Unix 秒)。
-func setRateLimitRejectHeaders(c *app.RequestContext, retryAfter time.Duration) {
-	seconds := int(math.Ceil(retryAfter.Seconds()))
-	if seconds < 1 {
-		seconds = 1
-	}
-	c.Response.Header.Set(headerRetryAfter, strconv.Itoa(seconds))
-	c.Response.Header.Set(headerRateLimitReset, strconv.FormatInt(time.Now().Add(retryAfter).Unix(), 10))
-}
+// setRateLimitRejectHeaders 已退役（hertz#412，2026-11-30 深挖审计）：
+// middleware#347 导出 SetRateLimitRejectHeaders 后，本包逐字副本（sim 1.00
+// 实锤）与两个常量删除，拒绝路径直调 mw.SetRateLimitRejectHeaders。
 
 // NewTimeoutMiddleware 返回动态超时中间件:按 "METHOD:path" → "path" →
 // path 前缀最长匹配(按「/」段边界) → "" 从 Store 取超时(毫秒),给下游
@@ -217,12 +200,14 @@ func setRateLimitRejectHeaders(c *app.RequestContext, retryAfter time.Duration) 
 // store 必须非 nil:构造期 fail-fast(#291,与 [NewLimiterMiddleware] 同
 // 口径)——nil 会把解引用推迟到首个请求才 panic(裸 "nil pointer
 // dereference",不指向「store 传错了」,且故障面从启动期挪到请求期)。
-func NewTimeoutMiddleware(store *governance.Store) app.HandlerFunc {
+func NewTimeoutMiddleware(store *gov.Store) app.HandlerFunc {
 	if store == nil {
-		panic("hertz/governance: NewTimeoutMiddleware requires non-nil governance.Store")
+		panic("hertz/governance: NewTimeoutMiddleware requires non-nil gov.Store")
 	}
 	return func(ctx context.Context, c *app.RequestContext) {
-		if ms, ok := lookupTimeoutKey(store.Load().TimeoutMs, string(c.Method()), routePath(c)); ok && ms > 0 {
+		// core.LookupPathKey 第三返回值是命中配置键（限流桶分片用）；超时
+		// 面不需要，弃掉。core#269 出口的零分配游走实现替换本地物化切片版。
+		if ms, _, ok := gov.LookupPathKey(store.Load().TimeoutMs, string(c.Method()), routePath(c)); ok && ms > 0 {
 			d := time.Duration(ms) * time.Millisecond
 			tctx, cancel := context.WithTimeout(ctx, d)
 			// #235:不在中间件返回时取消。cancel 安排在 deadline 到点触发——
@@ -235,46 +220,7 @@ func NewTimeoutMiddleware(store *governance.Store) app.HandlerFunc {
 	}
 }
 
-// lookupTimeoutKey 按 hertz 键形态查超时:档序与 core LookupLimiterKey 的
-// 路径口径一致(#233)——"METHOD:path" → "path" → path 前缀最长匹配(按
-// 「/」段边界,每档先试 method 限定键再试裸 path) → ""。
-//
-// core 侧暂无 path 口径的 LookupTimeoutKey(issue #233 建议 1),本函数是
-// hertz 侧的同构本地实现,core 提供后可整体替换。不能拿 LookupTimeout(path, "")
-// 顶替:其第一档查 path+":"(永不命中 "METHOD:path"),第三档按「.」段边界
-// 匹配 service 名前缀,对 path 是误命中面。
-func lookupTimeoutKey(m map[string]int, method, path string) (int, bool) {
-	if len(m) == 0 {
-		return 0, false
-	}
-	if v, ok := m[method+":"+path]; ok {
-		return v, true
-	}
-	if v, ok := m[path]; ok {
-		return v, true
-	}
-	for _, p := range pathSegmentPrefixes(path) {
-		if v, ok := m[method+":"+p]; ok {
-			return v, true
-		}
-		if v, ok := m[p]; ok {
-			return v, true
-		}
-	}
-	v, ok := m[""]
-	return v, ok
-}
-
-// pathSegmentPrefixes 返回 path 的全部真段前缀(不含 path 自身与空串),
-// 从长到短:/order/123 → ["/order"]。与 core segmentPrefixes(path, "/") 同构:
-// 分隔符必须落在段尾(/orders 不为 /order 产生候选),起始 "/" 不算边界
-// (i 从 1 起,否则会产出空串)。
-func pathSegmentPrefixes(path string) []string {
-	var out []string
-	for i := 1; i < len(path); i++ {
-		if path[i] == '/' {
-			out = append(out, path[:i])
-		}
-	}
-	return out
-}
+// lookupTimeoutKey 已退役（hertz#412，2026-11-30 深挖审计）：core#269 导出
+// 泛型 [core/gov.LookupPathKey]（hertz#233 建议项 1 兑现），本包
+// ~34 行同构本地实现（含物化切片的每请求分配）整体替换为 core 的零分配
+// LastIndexByte 游走实现。

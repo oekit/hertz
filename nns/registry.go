@@ -209,12 +209,14 @@ func (r *Registry) buildInstance(info *hregistry.Info) (ereg.Instance, error) {
 // ServiceClient Init 声明的自身服务名（LocalServiceInit 记录，经
 // GetLocalService 可见）。均为空时返回空串（保持 fail-closed）。
 func (r *Registry) resolveServiceName(name string) string {
-	if name != "" {
-		return name
-	}
-	if r.defaultServiceName != "" {
-		return r.defaultServiceName
-	}
+	return sdbridge.ResolveServiceName(name, r.defaultServiceName, r.localServiceName)
+}
+
+// localServiceName 取 ServiceClient Init 声明的自身服务名（LocalServiceInit
+// 记录，经 GetLocalService 可见；nil 安全返回空串）。sdbridge.ResolveServiceName
+// 的惰性第三档（registry#291 单源，2026-11-30 深挖审计——本方法此前是与
+// kitex/nns 逐字双生的 12 行三级兜底链，#336 注释互指对账退役）。
+func (r *Registry) localServiceName() string {
 	if ls := r.client.GetLocalService(); ls != nil {
 		return ls.ServiceName.FullName
 	}
@@ -231,12 +233,6 @@ func (r *Registry) resolveServiceName(name string) string {
 // 访问器用 Registrar()（nns v0.8.0 #146 双访问器收敛后 GetRegistrar 已
 // Deprecated；hertz 适配层随地板抬升一并迁移）。
 func (r *Registry) applyRegistrar(degradedMsg string, apply func(reg ereg.Registrar) error) error {
-	reg := r.client.Registrar()
-	if reg == nil {
-		if r.client.MockMode() {
-			return nil // mock 模式：静默跳过
-		}
-		return errors.Newf("nns-hertz registry: %s", degradedMsg)
-	}
-	return apply(reg)
+	return sdbridge.ApplyRegistrar(r.client.Registrar(), r.client.MockMode(),
+		"nns-hertz registry: "+degradedMsg, apply)
 }

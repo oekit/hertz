@@ -13,15 +13,15 @@ import (
 	"github.com/cloudwego/hertz/pkg/common/ut"
 
 	"github.com/oekit/concurrency/async"
-	"github.com/oekit/core/governance"
+	gov "github.com/oekit/core/governance"
 )
 
 // TestLimiterMiddleware_RouteTemplatePolicy 钉住：path 级策略按**路由模板**
 // 匹配——参数化路由（/order/:id）此前用原始路径（/order/123）查策略，
 // 永远命中不了 path 级策略（只落到全局键）⇒ 治理策略对参数化路由形同虚设。
 func TestLimiterMiddleware_RouteTemplatePolicy(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"limiter":{"GET:/order/:id":{"rate":1,"burst":1}}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"limiter":{"GET:/order/:id":{"rate":1,"burst":1}}}`))
 	store.Update(cfg)
 
 	h := server.New(
@@ -43,8 +43,8 @@ func TestLimiterMiddleware_RouteTemplatePolicy(t *testing.T) {
 
 // TestTimeoutMiddleware_RouteTemplatePolicy 同上：超时策略按路由模板匹配。
 func TestTimeoutMiddleware_RouteTemplatePolicy(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"timeout_ms":{"/slow/:id":50}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"timeout_ms":{"/slow/:id":50}}`))
 	store.Update(cfg)
 
 	var gotDeadline bool
@@ -83,7 +83,7 @@ func TestRoutePath_FallsBackToRawPath(t *testing.T) {
 // TestLimiterMiddleware_DynamicPolicy 行为级:无配置放行 → 配置限流后超限 429
 // → 策略更新后放行窗口变化(动态收敛的核心价值)。
 func TestLimiterMiddleware_DynamicPolicy(t *testing.T) {
-	store := governance.NewStore(nil)
+	store := gov.NewStore(nil)
 	h := server.New(
 		server.WithHostPorts("127.0.0.1:0"),
 		server.WithDisablePrintRoute(true),
@@ -101,7 +101,7 @@ func TestLimiterMiddleware_DynamicPolicy(t *testing.T) {
 	}
 
 	// 配置限流:rate=2 burst=2 → 前两个 200,之后 429
-	cfg, _ := governance.Parse([]byte(`{"limiter":{"POST:/order":{"rate":2,"burst":2}}}`))
+	cfg, _ := gov.Parse([]byte(`{"limiter":{"POST:/order":{"rate":2,"burst":2}}}`))
 	store.Update(cfg)
 	codes := make([]int, 4)
 	for i := range codes {
@@ -117,7 +117,7 @@ func TestLimiterMiddleware_DynamicPolicy(t *testing.T) {
 	// 策略更新(#169):只换 policy 参数,桶态保留——此刻桶已被打空(tokens≈0),
 	// 切换瞬间不得凭空补满放行(旧实现把 tokens 重置为新 Rate,等价突发放行);
 	// 等新速率自然补满(r=10/s,睡 150ms ≈ 1.5 token,burst=1 钳到 1)才放行
-	cfg2, _ := governance.Parse([]byte(`{"limiter":{"POST:/order":{"rate":10,"burst":1}}}`))
+	cfg2, _ := gov.Parse([]byte(`{"limiter":{"POST:/order":{"rate":10,"burst":1}}}`))
 	store.Update(cfg2)
 	if w := ut.PerformRequest(h.Engine, "POST", "/order", nil); w.Code != 429 {
 		t.Errorf("right after policy switch = %d, want 429 (bucket state must be preserved, not reset)", w.Code)
@@ -134,8 +134,8 @@ func TestLimiterMiddleware_DynamicPolicy(t *testing.T) {
 // TestTimeoutMiddleware_InjectsDeadline 行为级:配置超时后,下游 handler 的
 // ctx 携带 deadline(ctx 感知依赖据此提前中止)。
 func TestTimeoutMiddleware_InjectsDeadline(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"timeout_ms":{"/slow":50}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"timeout_ms":{"/slow":50}}`))
 	store.Update(cfg)
 
 	var gotDeadline bool
@@ -169,8 +169,8 @@ func TestTimeoutMiddleware_InjectsDeadline(t *testing.T) {
 // **命中的配置键**分桶——不同 path 共享同一桶，桶表条目数受配置约束，
 // 高基数 path 不会造成无界增长。
 func TestLimiterMiddleware_GlobalPolicySharedBucket(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"limiter":{"":{"rate":2,"burst":2}}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"limiter":{"":{"rate":2,"burst":2}}}`))
 	store.Update(cfg)
 
 	h := server.New(
@@ -199,7 +199,7 @@ func TestLimiterMiddleware_GlobalPolicySharedBucket(t *testing.T) {
 }
 
 func TestLimiterMiddleware_ConcurrentUpdateRace(t *testing.T) {
-	store := governance.NewStore(nil)
+	store := gov.NewStore(nil)
 	h := server.New(
 		server.WithHostPorts("127.0.0.1:0"),
 		server.WithDisablePrintRoute(true),
@@ -214,7 +214,7 @@ func TestLimiterMiddleware_ConcurrentUpdateRace(t *testing.T) {
 	go func() {
 		defer close(done)
 		for range 50 {
-			cfg, err := governance.Parse([]byte(`{"limiter":{"POST:/race":{"rate":100,"burst":100}}}`))
+			cfg, err := gov.Parse([]byte(`{"limiter":{"POST:/race":{"rate":100,"burst":100}}}`))
 			if err != nil {
 				t.Error(err)
 				return
@@ -243,16 +243,16 @@ func TestLimiterMiddleware_ConcurrentUpdateRace(t *testing.T) {
 // 迟到请求把已收敛的桶整桶回退 + tokens 清零重置，flap 窗口内反复发生
 // 等价一次突发放行。
 func TestApplySnapshot_GenerationMatrix(t *testing.T) {
-	p1 := governance.LimiterPolicy{Rate: 1, Burst: 1}
-	p2 := governance.LimiterPolicy{Rate: 5, Burst: 5}
+	p1 := gov.LimiterPolicy{Rate: 1, Burst: 1}
+	p2 := gov.LimiterPolicy{Rate: 5, Burst: 5}
 
 	tests := []struct {
 		name      string
 		bucketGen int64
-		bucketPol governance.LimiterPolicy
+		bucketPol gov.LimiterPolicy
 		snapGen   int64
-		snapPol   governance.LimiterPolicy
-		wantPol   governance.LimiterPolicy
+		snapPol   gov.LimiterPolicy
+		wantPol   gov.LimiterPolicy
 		wantGen   int64
 	}{
 		{
@@ -302,8 +302,8 @@ func TestApplySnapshot_GenerationMatrix(t *testing.T) {
 // TestApplySnapshot_NewerSnapshotKeepsTokens 策略改写只换参数：桶内已积累
 // 的状态（含已消耗后的余量）不因配置切换被凭空补满。
 func TestApplySnapshot_NewerSnapshotKeepsTokens(t *testing.T) {
-	pOld := governance.LimiterPolicy{Rate: 100, Burst: 100}
-	pNew := governance.LimiterPolicy{Rate: 1, Burst: 1}
+	pOld := gov.LimiterPolicy{Rate: 100, Burst: 100}
+	pNew := gov.LimiterPolicy{Rate: 1, Burst: 1}
 	b := &bucket{gen: 1, policy: pOld, tokens: 37.5, last: time.Now()}
 
 	applySnapshot(b, pNew, 2)
@@ -322,8 +322,8 @@ func TestApplySnapshot_NewerSnapshotKeepsTokens(t *testing.T) {
 // 切换瞬间桶态保留——已被打空的桶不会因换策略被重置补满（旧实现 tokens
 // 重置为新 Rate，配置 flap 窗口内反复清零等价突发放行）。
 func TestLimiterMiddleware_PolicySwitchNoFreeRefill(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg1, _ := governance.Parse([]byte(`{"limiter":{"POST:/order":{"rate":1,"burst":1}}}`))
+	store := gov.NewStore(nil)
+	cfg1, _ := gov.Parse([]byte(`{"limiter":{"POST:/order":{"rate":1,"burst":1}}}`))
 	store.Update(cfg1)
 
 	h := server.New(
@@ -345,7 +345,7 @@ func TestLimiterMiddleware_PolicySwitchNoFreeRefill(t *testing.T) {
 
 	// gen2: 调大策略（rate=10 burst=1000）——切换瞬间不得凭空放行：
 	// tokens≈0 保留，新速率需 ~100ms 才补满 1 个
-	cfg2, _ := governance.Parse([]byte(`{"limiter":{"POST:/order":{"rate":10,"burst":1000}}}`))
+	cfg2, _ := gov.Parse([]byte(`{"limiter":{"POST:/order":{"rate":10,"burst":1000}}}`))
 	store.Update(cfg2)
 	if w := ut.PerformRequest(h.Engine, "POST", "/order", nil); w.Code != 429 {
 		t.Errorf("right after policy switch = %d, want 429 (no free refill on policy change)", w.Code)
@@ -363,8 +363,8 @@ func TestLimiterMiddleware_PolicySwitchNoFreeRefill(t *testing.T) {
 // LookupTimeout(path, "")——第一档查的是 path+":"，METHOD:path 键静默失效
 // （无 deadline，超时保护整体不生效且无任何日志）。
 func TestTimeoutMiddleware_MethodPathKey(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"timeout_ms":{"GET:/slow":50}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"timeout_ms":{"GET:/slow":50}}`))
 	store.Update(cfg)
 
 	var gotDeadline bool
@@ -395,8 +395,8 @@ func TestTimeoutMiddleware_MethodPathKey(t *testing.T) {
 // 前缀档必须按「/」段边界匹配，不得沿用 service 名的「.」段口径——只配
 // "/api" 不得命中 /api.v1/users（命中范围超出配置意图）。
 func TestTimeoutMiddleware_PathSegmentPrefixNoDotCrossHit(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"timeout_ms":{"/api":50}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"timeout_ms":{"/api":50}}`))
 	store.Update(cfg)
 
 	h := server.New(
@@ -416,8 +416,8 @@ func TestTimeoutMiddleware_PathSegmentPrefixNoDotCrossHit(t *testing.T) {
 // TestTimeoutMiddleware_PathPrefixTier 钉住前缀档的正确语义：method 限定键
 // 与裸 path 键都按「/」段边界命中路由模板（/order/:id → 前缀 /order）。
 func TestTimeoutMiddleware_PathPrefixTier(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"timeout_ms":{"GET:/order":50}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"timeout_ms":{"GET:/order":50}}`))
 	store.Update(cfg)
 
 	var gotDeadline bool
@@ -438,8 +438,8 @@ func TestTimeoutMiddleware_PathPrefixTier(t *testing.T) {
 
 // TestTimeoutMiddleware_GlobalKey 钉住全局 "" 键兜底。
 func TestTimeoutMiddleware_GlobalKey(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"timeout_ms":{"":50}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"timeout_ms":{"":50}}`))
 	store.Update(cfg)
 
 	var gotDeadline bool
@@ -462,9 +462,9 @@ func TestTimeoutMiddleware_GlobalKey(t *testing.T) {
 // 交给后台 goroutine 后立即返回，ctx 必须保持存活到 deadline 到期才取消——
 // 此前 defer cancel() 挂在中间件返回上，后台 goroutine 的超时值实际为 0ms。
 func TestTimeoutMiddleware_AsyncHandlerDeadline(t *testing.T) {
-	store := governance.NewStore(nil)
+	store := gov.NewStore(nil)
 	const timeoutMs = 120
-	cfg, _ := governance.Parse([]byte(`{"timeout_ms":{"/async":` + itoa(timeoutMs) + `}}`))
+	cfg, _ := gov.Parse([]byte(`{"timeout_ms":{"/async":` + itoa(timeoutMs) + `}}`))
 	store.Update(cfg)
 
 	h := server.New(
@@ -503,7 +503,7 @@ func TestTimeoutMiddleware_AsyncHandlerDeadline(t *testing.T) {
 // TestTimeoutMiddleware_NoConfigNoDeadline 钉住：无配置（含 timeout_ms 键
 // 不存在）时不注入 deadline，行为与既往一致。
 func TestTimeoutMiddleware_NoConfigNoDeadline(t *testing.T) {
-	store := governance.NewStore(nil)
+	store := gov.NewStore(nil)
 
 	h := server.New(
 		server.WithHostPorts("127.0.0.1:0"),
@@ -519,7 +519,9 @@ func TestTimeoutMiddleware_NoConfigNoDeadline(t *testing.T) {
 	ut.PerformRequest(h.Engine, "GET", "/open", nil)
 }
 
-// TestLookupTimeoutKey_Matrix 表驱动钉住 lookupTimeoutKey 的档序：
+// TestLookupTimeoutKey_Matrix 表驱动钉住超时键查找的档序（单源迁移后改为
+// 钉 core/governance.LookupPathKey——core#269 出口替换本地实现，档序语义
+// 不变的证据面）：
 // "METHOD:path" → "path" → 「/」段前缀（每档先 method 限定再裸 path）→ ""。
 func TestLookupTimeoutKey_Matrix(t *testing.T) {
 	tests := []struct {
@@ -581,9 +583,9 @@ func TestLookupTimeoutKey_Matrix(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := lookupTimeoutKey(tt.cfg, tt.method, tt.path)
+			got, _, ok := gov.LookupPathKey(tt.cfg, tt.method, tt.path)
 			if ok != tt.wantOK || got != tt.want {
-				t.Errorf("lookupTimeoutKey(%v, %q, %q) = (%d, %v), want (%d, %v)",
+				t.Errorf("LookupPathKey(%v, %q, %q) = (%d, %v), want (%d, %v)",
 					tt.cfg, tt.method, tt.path, got, ok, tt.want, tt.wantOK)
 			}
 		})
@@ -598,11 +600,11 @@ func TestNewBucket_InitialTokensMatrix(t *testing.T) {
 	now := time.Now()
 	tests := []struct {
 		name       string
-		pol        governance.LimiterPolicy
+		pol        gov.LimiterPolicy
 		wantTokens float64
 	}{
-		{name: "burst is capacity", pol: governance.LimiterPolicy{Rate: 1, Burst: 100}, wantTokens: 100},
-		{name: "zero burst falls back to rate", pol: governance.LimiterPolicy{Rate: 5, Burst: 0}, wantTokens: 5},
+		{name: "burst is capacity", pol: gov.LimiterPolicy{Rate: 1, Burst: 100}, wantTokens: 100},
+		{name: "zero burst falls back to rate", pol: gov.LimiterPolicy{Rate: 5, Burst: 0}, wantTokens: 5},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -620,8 +622,8 @@ func TestNewBucket_InitialTokensMatrix(t *testing.T) {
 // burst=50 的新桶首个突发必须放行 50 个——此前初始存量=Rate，只放行 1 个，
 // 其余 429（限流比配置严格一个数量级）。
 func TestLimiterMiddleware_BurstInitialTokens(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"limiter":{"GET:/burst":{"rate":1,"burst":50}}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"limiter":{"GET:/burst":{"rate":1,"burst":50}}}`))
 	store.Update(cfg)
 
 	h := server.New(
@@ -653,8 +655,8 @@ func TestLimiterMiddleware_BurstInitialTokens(t *testing.T) {
 // (ErrorResp 写完 Abort)。此前裸 429 空体、无 Retry-After:同进程三轨拒绝
 // 响应面(mw 限流 429 信封 / mw 降载 503 信封 / govhertz 裸 429)里最裸的一轨。
 func TestLimiterMiddleware_RejectEnvelope(t *testing.T) {
-	store := governance.NewStore(nil)
-	cfg, _ := governance.Parse([]byte(`{"limiter":{"GET:/hot":{"rate":1,"burst":1}}}`))
+	store := gov.NewStore(nil)
+	cfg, _ := gov.Parse([]byte(`{"limiter":{"GET:/hot":{"rate":1,"burst":1}}}`))
 	store.Update(cfg)
 
 	h := server.New(
@@ -693,12 +695,12 @@ func TestLimiterMiddleware_RejectEnvelope(t *testing.T) {
 	// Retry-After:delay-seconds 整数、下限 1。rate=1/burst=1 下被拒意味着
 	// 下一个令牌恰在 (0,1] 秒内 ⇒ ceil 后恒为 1(与 mw ratelimit_test 的
 	// 推演同口径)
-	ra := string(w.Header().Peek(headerRetryAfter))
+	ra := string(w.Header().Peek("Retry-After"))
 	if n, err := strconv.Atoi(ra); err != nil || n < 1 {
 		t.Errorf("Retry-After = %q, want integer >= 1 (#343)", ra)
 	}
 	// X-RateLimit-Reset:配额恢复时刻(Unix 秒),须落在请求时刻与 now+2s 之间
-	reset, err := strconv.ParseInt(string(w.Header().Peek(headerRateLimitReset)), 10, 64)
+	reset, err := strconv.ParseInt(string(w.Header().Peek("X-RateLimit-Reset")), 10, 64)
 	if err != nil {
 		t.Fatalf("X-RateLimit-Reset not a unix timestamp: %v", err)
 	}

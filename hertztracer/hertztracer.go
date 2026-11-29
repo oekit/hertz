@@ -60,6 +60,8 @@ import (
 	"github.com/hertz-contrib/tracer/common"
 	hertzcontribtracer "github.com/hertz-contrib/tracer/hertz"
 	opentracing "github.com/opentracing/opentracing-go"
+
+	"github.com/oekit/pkg/contextx"
 	opentracinglog "github.com/opentracing/opentracing-go/log"
 )
 
@@ -264,9 +266,7 @@ func NewClientMiddleware(opts ...TracerOption) client.Middleware {
 	cfg := newTracerConfig(opts)
 	return func(next client.Endpoint) client.Endpoint {
 		return func(ctx context.Context, req *protocol.Request, resp *protocol.Response) (err error) {
-			if ctx == nil {
-				ctx = context.Background()
-			}
+			ctx = contextx.OrBackground(ctx) // 审计残量收敛（矩阵 #159 单源面）
 			span, spanCtx := opentracing.StartSpanFromContextWithTracer(ctx, cfg.tracer, cfg.clientOperationName(req))
 			defer span.Finish()
 

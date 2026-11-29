@@ -49,7 +49,7 @@ func TestHlogAdapter_SetLevel_Mapping(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(fmt.Sprintf("hlog%d", tc.in), func(t *testing.T) {
 			rec := &recordingLogger{}
-			a := &hlogAdapter{logger: rec}
+			a := &hlogAdapter{BridgeCore: logx.NewBridgeCore(rec)}
 			a.SetLevel(tc.in)
 			if got := rec.current(); got != tc.want {
 				t.Errorf("SetLevel(%d) = logx level %d, want %d", tc.in, got, tc.want)
@@ -62,6 +62,6 @@ func TestHlogAdapter_SetLevel_Mapping(t *testing.T) {
 // SetOutput 有意 no-op（hlog.Control 契约要求方法存在）。
 func TestHlogAdapter_SetOutput_NoOp(t *testing.T) {
 	rec := &recordingLogger{}
-	a := &hlogAdapter{logger: rec}
+	a := &hlogAdapter{BridgeCore: logx.NewBridgeCore(rec)}
 	a.SetOutput(io.Discard) // 不得 panic
 }
