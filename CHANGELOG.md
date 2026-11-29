@@ -1,3 +1,9 @@
+## [v0.16.0] — 2026-11-30
+
+- refactor(sse): hertz/sse 收编为 pkg/sse 薄壳——消除 8 函数同名近重复（#408，PR #409）。ResponderOption 变为 pkgsse.ResponderOption 别名；WithHeartbeat/WithHeartbeatComment 单行委托；装配改由 pkgsse.NewResponder 单源后读回生效配置（新增 pkg v0.63.0 的 Heartbeat/HeartbeatComment 读回接口）；删除 validComment/containsNewline/defaultHeartbeatComment 本地复制品。wire 字节与 panic 语义不变（存量回归套件零改动通过）。消费者只经 Stream 使用 sse（零适配）。BREAKING（模块图）：ResponderOption 底层类型 func(*pkgsse.Responder)——手写自定义 option 为 func(*sse.Responder) 的调用方需改别名类型；常规 NewResponder(...WithHeartbeat(...)) 调用点不受影响。pkg 地板随迁 v0.63.0。
+
+关联问题单：hertz#408。
+
 ## [health/redischeck/v0.1.0] — 2026-11-29
 
 - refactor(hertz)!: crudh/validatorh/health/redischeck 拆为嵌套模块——gormx/authx/go-redis 出框架仓根 go.mod（#401）。#37 重依赖嵌套纪律：三组重依赖各唯一消费点是一个子包却平铺根——外部 go get hertz 即拖数据层/身份层/Redis 模块图。import 路径全部不变、全矩阵零仓 import 三子包（零迁移面）；根 go.mod 摘除三组重依赖（tidy 实测 0 行），middleware/nns 保留（versionh/chainmw/governance 真实使用）。BREAKING（模块图）：go get hertz 根不再携带三组依赖，消费方按需 go get github.com/oekit/hertz/crudh 等。同 train 首发嵌套 crudh/v0.1.0、validatorh/v0.1.0、health/redischeck/v0.1.0。
