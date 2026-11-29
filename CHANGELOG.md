@@ -1,3 +1,9 @@
+## [v0.14.3] — 2026-11-29
+
+- docs(clientip): 注释去引用 pkg/convert 已删除的 GetClientIP（#390）——pkg v0.62.0 删除死面后的注释跟随，指向活路径 ResolveClientIPWithSet*。另含测试面 nns v0.11.0 Close(ctx) 迁移（10 处 defer 随地板 bump 原子迁移）。纯文档+测试，零生产代码变化。
+
+关联问题单：hertz#390。
+
 ## [v0.14.2] — 2026-11-23
 
 - build: 依赖地板对齐（矩阵地板波次）——新地板：github.com/oekit/authx v0.14.0 github.com/oekit/pkg v0.60.0 。零行为变化；已发布产物的 go.mod 地板此前滞后于矩阵登记版本，本版把新地板焊进已发布产物。
