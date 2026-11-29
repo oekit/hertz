@@ -1,3 +1,9 @@
+## [v0.17.0] — 2026-11-30
+
+- refactor(nns): registry 胶水薄壳化——配置面/兜底链/预算化(反)注册下沉单源 github.com/oekit/nns/registry（治理审计「nns registry 下沉」，oekit#262；nns#296 随 nns v0.13.0 首发）——WithDefaultWeight/WithDefaultServiceName/WithRegisterTimeout/WithDeregisterTimeout 四选项、resolveServiceName 三级兜底链、mock 门控、预算化 (反)注册骨架全部下沉；本仓 nns/registry.go 保留 Hertz 特化薄壳（*hregistry.Info 转换、Registry 接口满足、ctx 扩展点）。错误/panic 前缀统一 "nns registry: ..."（原 "nns-hertz registry: "）；mock 门控/三级兜底/3s 缺省预算/权重 10 缺省逐字保持。同波 nns.New→nnsnacos.New 测试缝迁移 7 处（nns v0.13.0 消费方迁移，nns#289）。关联问题单：oekit#262。
+
+关联问题单：oekit#262。
+
 ## [crudh/v0.1.1] — 2026-11-30
 
 - chore(deps): 纯地板连带（gormx v0.16.1 等，随 hertz v0.16.0 同 train，深挖审计尾波 #417）。
