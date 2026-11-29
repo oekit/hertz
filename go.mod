@@ -14,7 +14,7 @@ require (
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/middleware v0.24.0
 	github.com/oekit/nns v0.11.0
-	github.com/oekit/pkg v0.62.1-0.20261129152539-842eda4bde43
+	github.com/oekit/pkg v0.63.0
 	github.com/oekit/registry v0.9.0
 	github.com/oekit/registry/nacos v0.2.0
 	github.com/oekit/tracing v0.5.0

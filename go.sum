@@ -202,8 +202,8 @@ github.com/oekit/middleware v0.24.0 h1:vwweYVwwUTXaCNkI2gY+SR162Q/hMjw04lz3yLMVF
 github.com/oekit/middleware v0.24.0/go.mod h1:GoalQx3CtyQv9xOvYDrwvqFmGOBtJa97hARHvNP+0XI=
 github.com/oekit/nns v0.11.0 h1:yWaeTvug+vKZaBctO2ufooyxtrWOx9So1D2UYIo3y8c=
 github.com/oekit/nns v0.11.0/go.mod h1:hHG71wa8zf3oRx32zpeM3Sp+TXwpkexPOtM5wj/hN/Y=
-github.com/oekit/pkg v0.62.1-0.20261129152539-842eda4bde43 h1:RgWt6qaJN6yW33M2hhnmD/2ukdDriTq6DM/0rm3UZ8g=
-github.com/oekit/pkg v0.62.1-0.20261129152539-842eda4bde43/go.mod h1:Cr6sJpBX2a0gAIgLa32+NY69h/UZtuN6L1ZdXtP9upo=
+github.com/oekit/pkg v0.63.0 h1:lb0cmiosbE68E5DdIgCZ7faSzYpPrc+/Hf/HGxv9uxI=
+github.com/oekit/pkg v0.63.0/go.mod h1:Cr6sJpBX2a0gAIgLa32+NY69h/UZtuN6L1ZdXtP9upo=
 github.com/oekit/registry v0.9.0 h1:lZr6sghWWWOpfDqHLrKKTy3QjMyFTUi1Lo/QIPlSOOs=
 github.com/oekit/registry v0.9.0/go.mod h1:4w3r6xW+mmEgqm47z0ZbprYu8hsxo4hWROYZ7B9zdTM=
 github.com/oekit/registry/nacos v0.2.0 h1:4FD78/FRU++fURBrJow3KG2vWinKfCidyTIAbE+RN00=
