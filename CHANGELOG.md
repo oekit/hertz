@@ -1,8 +1,22 @@
+## [crudh/v0.1.1] — 2026-11-30
+
+- chore(deps): 纯地板连带（gormx v0.16.1 等，随 hertz v0.16.0 同 train，深挖审计尾波 #417）。
+
+## [validatorh/v0.1.1] — 2026-11-30
+
+- chore(deps): 纯地板连带（pkg v0.65.0 等，随 hertz v0.16.0 同 train，深挖审计尾波 #417）。
+
+## [health/redischeck/v0.1.1] — 2026-11-30
+
+- chore(deps): 纯地板连带（middleware v0.26.0 / pkg v0.65.0 等，随 hertz v0.16.0 同 train，深挖审计尾波 #417）。
+
 ## [v0.16.0] — 2026-11-30
 
 - refactor(sse): hertz/sse 收编为 pkg/sse 薄壳——消除 8 函数同名近重复（#408，PR #409）。ResponderOption 变为 pkgsse.ResponderOption 别名；WithHeartbeat/WithHeartbeatComment 单行委托；装配改由 pkgsse.NewResponder 单源后读回生效配置（新增 pkg v0.63.0 的 Heartbeat/HeartbeatComment 读回接口）；删除 validComment/containsNewline/defaultHeartbeatComment 本地复制品。wire 字节与 panic 语义不变（存量回归套件零改动通过）。消费者只经 Stream 使用 sse（零适配）。BREAKING（模块图）：ResponderOption 底层类型 func(*pkgsse.Responder)——手写自定义 option 为 func(*sse.Responder) 的调用方需改别名类型；常规 NewResponder(...WithHeartbeat(...)) 调用点不受影响。pkg 地板随迁 v0.63.0。
 
-关联问题单：hertz#408。
+- refactor: 深挖审计尾波（hertz#412/#413/#414，PR #417）——governance 两处同构本地化退役：setRateLimitRejectHeaders 逐字副本（全矩阵唯一 sim 1.00 跨仓复制）改调 mw.SetRateLimitRejectHeaders（middleware v0.26.0 导出面），lookupTimeoutKey+pathSegmentPrefixes ~34 行（物化切片每请求分配）换 core/governance.LookupPathKey（core v0.21.0 泛型出口，hertz#233 建议项 1 兑现，零分配实现）；log.go hlogAdapter 收为 logx.BridgeCore 嵌入薄壳（logx v0.14.0，kitexlog 先例镜像，21 方法单源；SetLevel 五档 switch 留本仓），修 :16 陈旧注释；nns 面：resolveServiceName 三级兜底链委托 sdbridge.ResolveServiceName、applyRegistrar 委托 sdbridge.ApplyRegistrar（registry v0.10.0 单源），NewResolver 补 nil fail-fast 守卫（kitex#315 口径回移——此前 c==nil 拖到运行期炸），registry_resolver_test 随 nns v0.12.0 BREAKING 迁 nnsnacos.New；hertztracer nil-ctx 内联改 contextx.OrBackground。行为注记：NewResolver(nil) 由运行期 panic 变构造期 panic（fail-fast 语义强化）；限流拒绝响应头口径归一（漂移面关闭）。同 train 嵌套 crudh/v0.1.1、validatorh/v0.1.1、health/redischeck/v0.1.1（纯地板连带）。地板波八笔：bootstrap v0.8.0 / concurrency v0.42.0 / core v0.21.0 / logx v0.14.0 / middleware v0.26.0 / nns v0.13.0 / pkg v0.65.0 / registry v0.10.0（根+三嵌套）。
+
+关联问题单：hertz#408、hertz#412、hertz#413、hertz#414。
 
 ## [health/redischeck/v0.1.0] — 2026-11-29
 
