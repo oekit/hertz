@@ -208,8 +208,8 @@ github.com/niemeyer/pretty v0.0.0-20200227124842-a10e7caefd8e/go.mod h1:zD1mROLA
 github.com/nyaruka/phonenumbers v1.0.55/go.mod h1:sDaTZ/KPX5f8qyV9qN+hIm+4ZBARJrupC6LuhshJq1U=
 github.com/oekit/authx v0.15.0 h1:r3wIk7nQM5hC+mLn4HbiUr+dshCTRTVwY99zP/j1Kjg=
 github.com/oekit/authx v0.15.0/go.mod h1:qIU0shVcwlP9iR5MhBdAM3k9rnZU2WWUIq9FATrduIc=
-github.com/oekit/bootstrap v0.7.15 h1:HYNdT+Ois9RuDXY0YFVdJbZXdA4V0yWAmiCb3nPC8yE=
-github.com/oekit/bootstrap v0.7.15/go.mod h1:zSnhOmLltk9iHGrS/SdvPRlvAj3gW+r9z+loDUMC90s=
+github.com/oekit/bootstrap v0.7.16 h1:erpoPgXyQHdkJu+oyUhC1eUdJCyERvJsONLEe2OeIhY=
+github.com/oekit/bootstrap v0.7.16/go.mod h1:6AaMYoDP9bZint1W2H4vZOfBCO373H4Ob7SZwTLJt9w=
 github.com/oekit/concurrency v0.41.0 h1:UaPSTiYZPgl7piOLCH9XAGUpkCwXCrXOGW2EpShdzwg=
 github.com/oekit/concurrency v0.41.0/go.mod h1:sWISMlH/LWDiheGaS6Aee+Gh0Gas3FJpxE/rtxac3sU=
 github.com/oekit/core v0.19.0 h1:BCATGYKIy+3+UqvmV2DmGrb5YMEihu9Rnm5qtrBYzxQ=
