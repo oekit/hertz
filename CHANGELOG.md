@@ -1,3 +1,27 @@
+## [health/redischeck/v0.1.0] — 2026-11-29
+
+- refactor(hertz)!: crudh/validatorh/health/redischeck 拆为嵌套模块——gormx/authx/go-redis 出框架仓根 go.mod（#401）。#37 重依赖嵌套纪律：三组重依赖各唯一消费点是一个子包却平铺根——外部 go get hertz 即拖数据层/身份层/Redis 模块图。import 路径全部不变、全矩阵零仓 import 三子包（零迁移面）；根 go.mod 摘除三组重依赖（tidy 实测 0 行），middleware/nns 保留（versionh/chainmw/governance 真实使用）。BREAKING（模块图）：go get hertz 根不再携带三组依赖，消费方按需 go get github.com/oekit/hertz/crudh 等。同 train 首发嵌套 crudh/v0.1.0、validatorh/v0.1.0、health/redischeck/v0.1.0。
+
+关联问题单：hertz#401。
+
+## [validatorh/v0.1.0] — 2026-11-29
+
+- refactor(hertz)!: crudh/validatorh/health/redischeck 拆为嵌套模块——gormx/authx/go-redis 出框架仓根 go.mod（#401）。#37 重依赖嵌套纪律：三组重依赖各唯一消费点是一个子包却平铺根——外部 go get hertz 即拖数据层/身份层/Redis 模块图。import 路径全部不变、全矩阵零仓 import 三子包（零迁移面）；根 go.mod 摘除三组重依赖（tidy 实测 0 行），middleware/nns 保留（versionh/chainmw/governance 真实使用）。BREAKING（模块图）：go get hertz 根不再携带三组依赖，消费方按需 go get github.com/oekit/hertz/crudh 等。同 train 首发嵌套 crudh/v0.1.0、validatorh/v0.1.0、health/redischeck/v0.1.0。
+
+关联问题单：hertz#401。
+
+## [crudh/v0.1.0] — 2026-11-29
+
+- refactor(hertz)!: crudh/validatorh/health/redischeck 拆为嵌套模块——gormx/authx/go-redis 出框架仓根 go.mod（#401）。#37 重依赖嵌套纪律：三组重依赖各唯一消费点是一个子包却平铺根——外部 go get hertz 即拖数据层/身份层/Redis 模块图。import 路径全部不变、全矩阵零仓 import 三子包（零迁移面）；根 go.mod 摘除三组重依赖（tidy 实测 0 行），middleware/nns 保留（versionh/chainmw/governance 真实使用）。BREAKING（模块图）：go get hertz 根不再携带三组依赖，消费方按需 go get github.com/oekit/hertz/crudh 等。同 train 首发嵌套 crudh/v0.1.0、validatorh/v0.1.0、health/redischeck/v0.1.0。
+
+关联问题单：hertz#401。
+
+## [v0.15.0] — 2026-11-29
+
+- refactor(hertz)!: crudh/validatorh/health/redischeck 拆为嵌套模块——gormx/authx/go-redis 出框架仓根 go.mod（#401）。#37 重依赖嵌套纪律：三组重依赖各唯一消费点是一个子包却平铺根——外部 go get hertz 即拖数据层/身份层/Redis 模块图。import 路径全部不变、全矩阵零仓 import 三子包（零迁移面）；根 go.mod 摘除三组重依赖（tidy 实测 0 行），middleware/nns 保留（versionh/chainmw/governance 真实使用）。BREAKING（模块图）：go get hertz 根不再携带三组依赖，消费方按需 go get github.com/oekit/hertz/crudh 等。同 train 首发嵌套 crudh/v0.1.0、validatorh/v0.1.0、health/redischeck/v0.1.0。
+
+关联问题单：hertz#401。
+
 ## [v0.14.3] — 2026-11-29
 
 - docs(clientip): 注释去引用 pkg/convert 已删除的 GetClientIP（#390）——pkg v0.62.0 删除死面后的注释跟随，指向活路径 ResolveClientIPWithSet*。另含测试面 nns v0.11.0 Close(ctx) 迁移（10 处 defer 随地板 bump 原子迁移）。纯文档+测试，零生产代码变化。
