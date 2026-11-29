@@ -27,7 +27,7 @@ require (
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/oekit/concurrency v0.41.0 // indirect
 	github.com/oekit/core v0.19.0 // indirect
-	github.com/oekit/core/transport/hertzbridge v0.1.0 // indirect
+	github.com/oekit/core/transport/hertzbridge v0.1.1 // indirect
 	github.com/oekit/logx v0.13.0 // indirect
 	github.com/oekit/metrics v0.4.3 // indirect
 	github.com/oekit/middleware v0.24.0 // indirect
