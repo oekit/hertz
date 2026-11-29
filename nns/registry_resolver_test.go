@@ -8,13 +8,14 @@ import (
 
 	hregistry "github.com/cloudwego/hertz/pkg/app/server/registry"
 	"github.com/oekit/nns"
+	nnsnacos "github.com/oekit/nns/nacos"
 	ereg "github.com/oekit/registry"
 	nacospkg "github.com/oekit/registry/nacos"
 )
 
 // TestNewRegistry_NilRegistrar_OK 验证 mock 模式下 Register/Deregister 不报错（静默跳过）。
 func TestNewRegistry_NilRegistrar_OK(t *testing.T) {
-	nnsc := nns.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
+	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	reg := NewRegistry(nnsc.ServiceClient())
@@ -34,7 +35,7 @@ func TestNewRegistry_NilRegistrar_OK(t *testing.T) {
 
 // TestNewRegistry_NilInfo_Error 验证 info 为 nil 时返回错误。
 func TestNewRegistry_NilInfo_Error(t *testing.T) {
-	nnsc := nns.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
+	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	reg := NewRegistry(nnsc.ServiceClient())
@@ -45,7 +46,7 @@ func TestNewRegistry_NilInfo_Error(t *testing.T) {
 
 // TestNewRegistry_DefaultWeightApplied 验证 Weight=0 时使用默认权重 10。
 func TestNewRegistry_DefaultWeightApplied(t *testing.T) {
-	nnsc := nns.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
+	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	reg := NewRegistry(nnsc.ServiceClient(), WithDefaultWeight(99))
@@ -65,7 +66,7 @@ func TestNewRegistry_DefaultWeightApplied(t *testing.T) {
 
 // TestNewResolver_MockMode_ReturnsInstances 验证 mock 模式下 resolver 返回静态实例。
 func TestNewResolver_MockMode_ReturnsInstances(t *testing.T) {
-	nnsc := nns.New(
+	nnsc := nnsnacos.New(
 		nacospkg.Bootstrap{},
 		nns.WithMockMode(true),
 		nns.WithStaticInstance("target-svc", []ereg.Instance{
@@ -90,7 +91,7 @@ func TestNewResolver_MockMode_ReturnsInstances(t *testing.T) {
 
 // TestNewResolver_NoInstances_Error 验证空实例时返回错误。
 func TestNewResolver_NoInstances_Error(t *testing.T) {
-	nnsc := nns.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
+	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	r := NewResolver(nnsc.ServiceClient())
@@ -105,7 +106,7 @@ func TestNewResolver_NoInstances_Error(t *testing.T) {
 
 // TestNewResolver_Name 验证 Name 返回值。
 func TestNewResolver_Name(t *testing.T) {
-	nnsc := nns.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
+	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	r := NewResolver(nnsc.ServiceClient())
@@ -116,7 +117,7 @@ func TestNewResolver_Name(t *testing.T) {
 
 // TestNewResolver_TargetWithTags 验证 Target 方法在带 tags 时编码正确。
 func TestNewResolver_TargetWithTags(t *testing.T) {
-	nnsc := nns.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
+	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
 	r := NewResolver(nnsc.ServiceClient())
