@@ -435,3 +435,32 @@ func TestResponderConstructorFailFast(t *testing.T) {
 	mustPanic("注释无冒号", func() { _ = NewResponder(hub, replay, WithHeartbeatComment("ping")) })
 	mustPanic("注释含换行", func() { _ = NewResponder(hub, replay, WithHeartbeatComment(": a\nb")) })
 }
+
+// TestResponderOptionAliasInterchangeable 收编契约（2026-11-29）：本包
+// ResponderOption 与 pkgsse.ResponderOption 是同一底层类型（别名），选项面
+// 单源于 pkg/sse——pkg 侧 With* 产物直接传入本包构造器；装配经
+// pkgsse.NewResponder 单源完成，覆盖后的心跳配置如实读回本传输字段。
+func TestResponderOptionAliasInterchangeable(t *testing.T) {
+	// 别名互换：pkg 侧 With* 产物装入本包选项面（元素隐式赋值），编译即
+	// 证明同一底层类型。
+	opts := []ResponderOption{
+		pkgsse.WithHeartbeat(time.Second),
+		pkgsse.WithHeartbeatComment(": ping"),
+	}
+
+	hub := pkgsse.NewHub()
+	r := NewResponder(hub, func(uint64) []pkgsse.Event { return nil }, opts...)
+	if r.heartbeat != time.Second {
+		t.Fatalf("装配读回 heartbeat = %v，应为 1s（经 pkgsse.NewResponder 单源装配）", r.heartbeat)
+	}
+	if r.comment != ": ping" {
+		t.Fatalf("装配读回 comment = %q，应为 \": ping\"", r.comment)
+	}
+
+	// 缺省值同样来自 pkg/sse（本包无第二份缺省常量）。
+	r2 := NewResponder(hub, func(uint64) []pkgsse.Event { return nil })
+	if r2.heartbeat != pkgsse.DefaultHeartbeat || r2.comment != pkgsse.DefaultHeartbeatComment {
+		t.Fatalf("缺省心跳配置 = %v/%q，应为 pkg/sse 单源缺省 %v/%q",
+			r2.heartbeat, r2.comment, pkgsse.DefaultHeartbeat, pkgsse.DefaultHeartbeatComment)
+	}
+}

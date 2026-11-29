@@ -33,10 +33,12 @@
 // # 游标回放应答器（#302）
 //
 // 需要回放/游标续传（Last-Event-ID 断线续传、回放窗口、心跳、慢消费者
-// 断流自愈）的 SSE 端点不必手写状态机：Responder 复用 github.com/oekit/pkg/sse
-// v0.51.0 起的导出内核（Hub/Source/ReplayFunc + ParseCursor/ReplaySince/Cursor
-// 游标与去重），做 Hertz 形态装配，直接挂路由即可（帧字节与 pkg/sse 一致，
-// 慢消费者缓冲满即断流、客户端带 Last-Event-ID 重连由回放补窗）：
+// 断流自愈）的 SSE 端点不必手写状态机：Responder 是 github.com/oekit/pkg/sse
+// 应答器内核的 Hertz 传输薄壳（2026-11-29 治理收编：构造选项/缺省值/校验
+// 单源委托 pkg/sse——ResponderOption 即 pkgsse.ResponderOption 别名、装配
+// 经 pkgsse.NewResponder，本包只剩游标头读取、帧写出与写失败断开检测三处
+// 传输适配），直接挂路由即可（帧字节与 pkg/sse 一致，慢消费者缓冲满即
+// 断流、客户端带 Last-Event-ID 重连由回放补窗）：
 //
 //	hub := pkgsse.NewHub()
 //	resp := sse.NewResponder(hub, func(after uint64) []pkgsse.Event {
