@@ -9,11 +9,11 @@ go 1.26.0
 // 其余 oekit 依赖直接 require 已发布版本（嵌套模块发布后 replace 无效）。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/hertz v0.18.1
+	github.com/oekit/hertz v0.19.0
 	github.com/oekit/nns v0.13.1
 	github.com/oekit/nns/nacos v0.1.0
 	github.com/oekit/registry v0.11.1
-	github.com/oekit/registry/nacos v0.3.1
+	github.com/oekit/registry/nacos v0.3.2
 )
 
 require (
@@ -55,7 +55,7 @@ require (
 	github.com/oekit/concurrency v0.43.0 // indirect
 	github.com/oekit/core v0.21.0 // indirect
 	github.com/oekit/logx v0.14.0 // indirect
-	github.com/oekit/pkg v0.67.0 // indirect
+	github.com/oekit/pkg v0.68.0 // indirect
 	github.com/oekit/registry/nacosimpl v0.3.1 // indirect
 	github.com/orcaman/concurrent-map v0.0.0-20210501183033-44dafcb38ecc // indirect
 	github.com/pkg/errors v0.9.1 // indirect
