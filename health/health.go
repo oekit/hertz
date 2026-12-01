@@ -288,6 +288,46 @@ type indexedResult struct {
 	res CheckResult
 }
 
+// errTotalTimeout 是「本次 handler 的总超时到点」的 cause 标记
+// （bootstrap/healthz#48 同款权威归因）：它是「这次超时由我们掐断」的
+// 唯一凭据——判据不能是「error 长什么样」（checker 内部依赖自己的
+// DeadlineExceeded 该原样上报），也不能是「ctx.Err() 的形态」（请求 ctx
+// 自带 deadline 先到期时形态相同）。
+var errTotalTimeout = errors.New("health: total check timeout")
+
+// harvestTimed 以硬截止收割检查结果（bootstrap#254 同款抽取为可单测形态）：
+// deadline 到点先非阻塞排空已在通道里的完成结果，再给仍未返回的 checker
+// 补记 timeout。排空是必须的——select 在 ch 与 deadline 同时就绪时按均匀
+// 伪随机选分支，抢到 deadline 分支不代表结果没到；直接补记会把已完成
+// check 的真实状态误杀成 "timeout"（成功 check 假摘流、同一份代码在不同
+// 调度下产出不确定的 readiness body）。ch 容量=len(checkers)，迟到发送
+// 不阻塞、不泄漏 goroutine。
+func harvestTimed(checkers []*Checker, results []CheckResult, filled []bool, ch <-chan indexedResult, deadline <-chan time.Time) {
+	for remaining := len(checkers); remaining > 0; {
+		select {
+		case r := <-ch:
+			results[r.idx], filled[r.idx] = r.res, true
+			remaining--
+		case <-deadline:
+		drain:
+			for {
+				select {
+				case r := <-ch:
+					results[r.idx], filled[r.idx] = r.res, true
+				default:
+					break drain
+				}
+			}
+			for i := range results {
+				if !filled[i] {
+					results[i] = CheckResult{Name: checkers[i].Name, Status: StatusError, Error: "timeout"}
+				}
+			}
+			return
+		}
+	}
+}
+
 // checkResultStatus 判定单项检查结果状态与文案。
 // 返回 (status, errorText)。errorText 按 verbose 决定脱敏或透出。
 // timedOut 仅对硬失败生效：软依赖降级（DegradedError）语义优先，不改判为 timeout。
@@ -334,7 +374,12 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 		runCtx := ctx
 		if checkTimeout > 0 {
 			var cancel context.CancelFunc
-			runCtx, cancel = context.WithTimeout(ctx, checkTimeout)
+			// WithTimeoutCause（bootstrap#48 同款权威归因）：errTotalTimeout 是
+			// 「本次超时由我们掐断」的唯一凭据——请求 ctx 自带 deadline（K8s
+			// 探针超时砍连接是常态）先到期时，runCtx.Err() 同样是
+			// DeadlineExceeded，但 cause 不是 errTotalTimeout，不应把 checker
+			// 的真实失败改判成 "timeout"。
+			runCtx, cancel = context.WithTimeoutCause(ctx, checkTimeout, errTotalTimeout)
 			defer cancel()
 		}
 
@@ -360,7 +405,12 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 				// checkTimeout<=0 路径依赖"每个 checker 恰好投递一次"，panic
 				// 跳过投递会让下面的 <-ch 永久阻塞（/health 挂死）。
 				err := safeCheck(checker, checkerCtx)
-				timedOut := checkerCtx.Err() == context.DeadlineExceeded
+				// timedOut 判据带 cause 核验（bootstrap#48 移植）：只有被
+				// 本 handler 的总超时掐断（checkerCtx 自身无独立 deadline，
+				// DeadlineExceeded 只能来自 runCtx）才改判 "timeout" 文案；
+				// checker 内部依赖（DB 等）自己抛的 DeadlineExceeded 原样上报。
+				timedOut := checkerCtx.Err() == context.DeadlineExceeded &&
+					errors.Is(context.Cause(runCtx), errTotalTimeout)
 				status, errText := checkResultStatus(err, timedOut, verbose)
 				res.Status, res.Error = status, errText
 				if err != nil && status == StatusError {
@@ -373,35 +423,19 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 		}
 
 		// 收集结果。禁用超时（checkTimeout<=0）时等全部检查退出后再读取；
-		// 启用超时则以硬截止收割：即使 checker 不感知 context 取消，
-		// /health 的响应时间也有上界。
+		// 启用超时则以硬截止收割（harvestTimed）：即使 checker 不感知
+		// context 取消，/health 的响应时间也有上界。
 		var timer *time.Timer
 		if checkTimeout <= 0 {
 			wg.Wait()
+			for range checkers {
+				r := <-ch
+				results[r.idx], filled[r.idx] = r.res, true
+			}
 		} else {
 			timer = time.NewTimer(checkTimeout + 100*time.Millisecond)
 			defer timer.Stop()
-		}
-
-		for remaining := len(checkers); remaining > 0; {
-			if checkTimeout <= 0 {
-				r := <-ch
-				results[r.idx], filled[r.idx] = r.res, true
-				remaining--
-				continue
-			}
-			select {
-			case r := <-ch:
-				results[r.idx], filled[r.idx] = r.res, true
-				remaining--
-			case <-timer.C:
-				for i := range results {
-					if !filled[i] {
-						results[i] = CheckResult{Name: checkers[i].Name, Status: StatusError, Error: "timeout"}
-					}
-				}
-				remaining = 0
-			}
+			harvestTimed(checkers, results, filled, ch, timer.C)
 		}
 		// 汇总：任一 error → 失败（503）；仅 degraded → 200 且 status=degraded；
 		// 全 ok → 200。degraded 是软依赖降级，就绪不失败，但保持可见供告警。
