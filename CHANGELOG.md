@@ -1,3 +1,7 @@
+## [v0.19.0] — 2026-12-02
+
+- refactor!: 根模块嵌套化瘦身——render/hertztracer/hertzotel 三嵌套 + nns/tests 测试配套模块（2026-12-01 审计 R3 架构面，hertz#430，hertz#442；三嵌套 v0.1.0 同 train）——根 go.mod 114→54 行：摘 msgpack/opentracing/hertz-contrib/tracer/obs-opentelemetry 直 require（各只 1 生产文件在用，B2 同款嵌套化，import 路径全不变零 breaking）+ nns/nacos 与 registry/nacos（仅测试在用，生产构建图零引用，nacos-sdk 全家桶 63 传递依赖全清）；`go list -deps .` nacos/msgpack/opentracing/otel SDK 全部 0 命中；根构建 448→396 包（唯一残留 otel/trace API 面来自 health→tracing/traceid 既有边）。三嵌套模块 render/v0.1.0、hertztracer/v0.1.0、hertzotel/v0.1.0 同 train 首发（nns/tests 不对外 go get，tracing/tests 先例）
+
 ## [v0.18.1] — 2026-12-01
 
 - fix(health): 超时收割移植 bootstrap#254 排空 + #48 cause 归因（2026-12-01 服务族审计条目 2，hertz#425，hertz#427）——deadline 与结果通道同时就绪时 select 伪随机选分支会把已投递完成结果误杀成 timeout（成功 check 假摘流、readiness body 不确定）；收割段抽 harvestTimed 可单测形态（超时后先非阻塞排空再补记），runCtx 换 WithTimeoutCause+errTotalTimeout 权威归因；附 200 轮最恶劣交错确定性回归 + -race
