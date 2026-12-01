@@ -13,7 +13,7 @@ require (
 	github.com/oekit/logx v0.14.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/middleware v0.26.1
-	github.com/oekit/nns v0.13.0
+	github.com/oekit/nns v0.13.1
 	github.com/oekit/nns/nacos v0.1.0
 	github.com/oekit/pkg v0.67.0
 	github.com/oekit/registry v0.11.1
@@ -28,7 +28,7 @@ require (
 require (
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
 	github.com/oekit/authx v0.17.0 // indirect
-	github.com/oekit/registry/nacosimpl v0.3.0 // indirect
+	github.com/oekit/registry/nacosimpl v0.3.1 // indirect
 	go.opentelemetry.io/otel/exporters/stdout/stdouttrace v1.45.0 // indirect
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
 )
