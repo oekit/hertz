@@ -9,7 +9,7 @@ go 1.26.0
 require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/authx v0.17.0
-	github.com/oekit/pkg v0.68.0
+	github.com/oekit/pkg v0.68.2
 )
 
 require (
