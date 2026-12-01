@@ -8,8 +8,8 @@ go 1.26.0
 // 隔离方向「父←子」：只 import hertz 根的消费者不拉进 authx。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/authx v0.16.0
-	github.com/oekit/pkg v0.65.0
+	github.com/oekit/authx v0.17.0
+	github.com/oekit/pkg v0.67.0
 )
 
 require (

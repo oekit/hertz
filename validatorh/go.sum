@@ -34,12 +34,12 @@ github.com/klauspost/cpuid/v2 v2.2.9 h1:66ze0taIn2H33fBvCkXuv9BmCwDfafmiIVpKV9kK
 github.com/klauspost/cpuid/v2 v2.2.9/go.mod h1:rqkxqrZ1EhYM9G+hXH7YdowN5R5RGN6NK4QwQ3WMXF8=
 github.com/leodido/go-urn v1.5.0 h1:pLqT2kq1zpHW/1D18QMjMpdtX7cekxqtJJjg5ANyWw0=
 github.com/leodido/go-urn v1.5.0/go.mod h1:9BORnCDhdPBJNDEX+w1bJisa8yOKYi116VeO96s4ifE=
-github.com/oekit/authx v0.16.0 h1:XZMy9CEjDq0Xqx0/2N47iyKCAol4ZJIUBrnbBFDet2E=
-github.com/oekit/authx v0.16.0/go.mod h1:qIU0shVcwlP9iR5MhBdAM3k9rnZU2WWUIq9FATrduIc=
+github.com/oekit/authx v0.17.0 h1:OVE3K08XLDOtdfZbMtocda2xypSwMGENV2fjxDU42N8=
+github.com/oekit/authx v0.17.0/go.mod h1:KPj92M5Z68NLjhXGOLE8B/OvDQdXepRfNThJ26H6HoI=
 github.com/oekit/logx v0.14.0 h1:zh89R4SPLFLQOeyyiI2hduQv8QT6DKNYchynzOfDxuQ=
 github.com/oekit/logx v0.14.0/go.mod h1:aIxiaegg9jzyvXhGXNcjq7ljAdVC2ERUCHqGN+thui0=
-github.com/oekit/pkg v0.65.0 h1:MP6N29c9tRJudn1HuOzKg0oNWIkMmqr3PLw4IhuJERk=
-github.com/oekit/pkg v0.65.0/go.mod h1:Cr6sJpBX2a0gAIgLa32+NY69h/UZtuN6L1ZdXtP9upo=
+github.com/oekit/pkg v0.67.0 h1:Cn3r8rPhIeysVFAsWSJdnSTHGl8dSy4gW+CxAPDkPk4=
+github.com/oekit/pkg v0.67.0/go.mod h1:Cr6sJpBX2a0gAIgLa32+NY69h/UZtuN6L1ZdXtP9upo=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
