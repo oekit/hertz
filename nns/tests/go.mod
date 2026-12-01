@@ -10,8 +10,8 @@ go 1.26.0
 require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/hertz v0.19.0
-	github.com/oekit/nns v0.13.1
-	github.com/oekit/nns/nacos v0.1.0
+	github.com/oekit/nns v0.14.0
+	github.com/oekit/nns/nacos v0.2.0
 	github.com/oekit/registry v0.11.1
 	github.com/oekit/registry/nacos v0.3.2
 )
