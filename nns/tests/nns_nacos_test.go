@@ -1,24 +1,34 @@
-package nns
+// 本文件属独立测试模块 github.com/oekit/hertz/nns/tests（hertz#430，#37 纪律）：
+// nns 注册/发现的 Nacos 缝测试只走 nnsnacos.New mock 构造——nacos-sdk 全家桶
+// 仅为这几个测试存在，隔离在本模块的 go.mod 里，不随根模块流向任何消费方
+// （tracing/tests 先例：测试配套嵌套，无独立 tag、不对外 go get）。
+// CI 的嵌套模块发现（build + test -race + tidy 门禁）自动覆盖本模块。
+package nns_test
 
 import (
 	"context"
-	"errors"
 	"net"
 	"testing"
 
 	hregistry "github.com/cloudwego/hertz/pkg/app/server/registry"
-	"github.com/oekit/nns"
+	hns "github.com/oekit/hertz/nns"
+	nns "github.com/oekit/nns"
 	nnsnacos "github.com/oekit/nns/nacos"
 	ereg "github.com/oekit/registry"
 	nacospkg "github.com/oekit/registry/nacos"
 )
+
+// resolverName 与 hertz/nns 包内的未导出常量 resolverName
+// （nns/resolver.go：const resolverName = "nns-hertz"）保持一致——
+// 跨模块测试拿不到未导出符号，这里钉字面量；若包内改名，本测试红即是提醒。
+const resolverName = "nns-hertz"
 
 // TestNewRegistry_NilRegistrar_OK 验证 mock 模式下 Register/Deregister 不报错（静默跳过）。
 func TestNewRegistry_NilRegistrar_OK(t *testing.T) {
 	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
-	reg := NewRegistry(nnsc.ServiceClient())
+	reg := hns.NewRegistry(nnsc.ServiceClient())
 
 	info := &hregistry.Info{
 		ServiceName: "test-svc",
@@ -38,7 +48,7 @@ func TestNewRegistry_NilInfo_Error(t *testing.T) {
 	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
-	reg := NewRegistry(nnsc.ServiceClient())
+	reg := hns.NewRegistry(nnsc.ServiceClient())
 	if err := reg.Register(nil); err == nil {
 		t.Error("expected error when info is nil")
 	}
@@ -49,7 +59,7 @@ func TestNewRegistry_DefaultWeightApplied(t *testing.T) {
 	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
-	reg := NewRegistry(nnsc.ServiceClient(), WithDefaultWeight(99))
+	reg := hns.NewRegistry(nnsc.ServiceClient(), hns.WithDefaultWeight(99))
 
 	info := &hregistry.Info{
 		ServiceName: "test-svc",
@@ -76,7 +86,7 @@ func TestNewResolver_MockMode_ReturnsInstances(t *testing.T) {
 	)
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
-	r := NewResolver(nnsc.ServiceClient())
+	r := hns.NewResolver(nnsc.ServiceClient())
 	result, err := r.Resolve(context.Background(), "target-svc")
 	if err != nil {
 		t.Fatalf("Resolve error: %v", err)
@@ -94,12 +104,11 @@ func TestNewResolver_NoInstances_Error(t *testing.T) {
 	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
-	r := NewResolver(nnsc.ServiceClient())
+	r := hns.NewResolver(nnsc.ServiceClient())
 	_, err := r.Resolve(context.Background(), "nonexistent-svc")
 	if err == nil {
 		t.Error("expected error for empty instances, got nil")
-	}
-	if !errors.Is(err, err) {
+	} else {
 		t.Logf("got error: %v", err)
 	}
 }
@@ -109,7 +118,7 @@ func TestNewResolver_Name(t *testing.T) {
 	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
-	r := NewResolver(nnsc.ServiceClient())
+	r := hns.NewResolver(nnsc.ServiceClient())
 	if r.Name() != resolverName {
 		t.Errorf("Name() = %q, want %q", r.Name(), resolverName)
 	}
@@ -120,7 +129,7 @@ func TestNewResolver_TargetWithTags(t *testing.T) {
 	nnsc := nnsnacos.New(nacospkg.Bootstrap{ServiceName: "test"}, nns.WithMockMode(true))
 	defer func() { _ = nnsc.Close(context.Background()) }()
 
-	r := NewResolver(nnsc.ServiceClient())
+	r := hns.NewResolver(nnsc.ServiceClient())
 	desc := r.Target(context.Background(), nil)
 	if desc != "" {
 		t.Errorf("Target(nil) = %q, want empty", desc)
@@ -128,4 +137,4 @@ func TestNewResolver_TargetWithTags(t *testing.T) {
 }
 
 // TestRegistryImplementsHertzInterface 静态断言：Registry 实现 hregistry.Registry。
-var _ hregistry.Registry = (*Registry)(nil)
+var _ hregistry.Registry = (*hns.Registry)(nil)

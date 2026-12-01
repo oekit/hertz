@@ -36,3 +36,37 @@ updates:
       all-deps:
         patterns:
           - "*"
+  - package-ecosystem: gomod
+    directory: /render
+    schedule:
+      interval: weekly
+    groups:
+      all-deps:
+        patterns:
+          - "*"
+  - package-ecosystem: gomod
+    directory: /hertztracer
+    schedule:
+      interval: weekly
+    groups:
+      all-deps:
+        patterns:
+          - "*"
+  - package-ecosystem: gomod
+    directory: /hertzotel
+    schedule:
+      interval: weekly
+    groups:
+      all-deps:
+        patterns:
+          - "*"
+  # 测试配套嵌套（无独立 tag、不对外 go get）：不登记则 nacos-sdk 等测试依赖
+  # 永远不会被提议升级（tracing 的 /tests 同款登记，matrix-tools#300）。
+  - package-ecosystem: gomod
+    directory: /nns/tests
+    schedule:
+      interval: weekly
+    groups:
+      all-deps:
+        patterns:
+          - "*"
