@@ -1,3 +1,15 @@
+## [hertztracer/v0.1.2] — 2026-12-02
+
+- chore: 补齐本版版本节——上一个已发布 tag 的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上；依赖地板随 align 追平 pkg v0.68.2（hertz#447）
+
+## [hertzotel/v0.1.2] — 2026-12-02
+
+- chore: 补齐本版版本节——上一个已发布 tag 的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上；依赖地板随 align 追平 pkg v0.68.2（hertz#447）
+
+## [render/v0.1.2] — 2026-12-02
+
+- chore: 补齐本版版本节——上一个已发布 tag 的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上；依赖地板随 align 追平 pkg v0.68.2（hertz#447）
+
 ## [render/v0.1.1] — 2026-12-02
 
 - chore: 补齐本版版本节——上一个已发布 tag（render/v0.1.0）的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上并带出新的地板：v0.1.0。内容同 v0.1.0（msgpack Render 首发随 hertz#430 根嵌套化）
