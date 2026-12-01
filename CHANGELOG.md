@@ -1,3 +1,9 @@
+## [v0.18.0] — 2026-12-01
+
+- fix(health): 超时收割移植 bootstrap#254 排空 + #48 cause 归因（2026-12-01 服务族审计条目 2，hertz#425，hertz#427）——deadline 与结果通道同时就绪时 select 伪随机选分支会把已投递完成结果误杀成 timeout（成功 check 假摘流、readiness body 不确定）；收割段抽 harvestTimed 可单测形态（超时后先非阻塞排空再补记），runCtx 换 WithTimeoutCause+errTotalTimeout 权威归因；附 200 轮最恶劣交错确定性回归 + -race
+- refactor(crudh): 兼容档页数算式收编 pagination.ComputePages 单源（数据族审计条目 7，hertz#426/#428；嵌套 crudh v0.1.1 同 train）——手写 ceil 在 total 极大时溢出回绕负页数；回显 basis（请求原值）不变
+- refactor(bootstrap): RunServer 编排收编 bootstrap.RunServerCore 单源（服务族审计条目 1，oekit/bootstrap#334，hertz#429）——GoBackground/recover→关机/禁用探活同步回调/探活三分叉/超时归一 ~40 行平行退役（本仓净 -43 行）；领域皮（probeTarget/IsRunning 轮询/双路关闭容忍）原样留仓；公开 Option 面签名零变化。bootstrap 地板随迁 v0.9.0
+
 ## [v0.18.1] — 2026-12-01
 
 - chore(crudh): 兼容档页数算式 ComputePages 收编随 crudh v0.1.1（地板随迁）；registry 地板随 align 追平
