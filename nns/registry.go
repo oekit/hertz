@@ -103,7 +103,7 @@ func NewRegistry(c *nnsclient.ServiceClient, opts ...RegistryOption) *Registry {
 	if c == nil {
 		panic("hertz: NewRegistry requires non-nil client")
 	}
-	return &Registry{core: nnsreg.NewRegisterCore(c, opts...)}
+	return &Registry{core: nnsreg.NewServiceClientCore(c, opts...)}
 }
 
 // Register 将 Hertz 服务实例注册到 NNS 注册中心。

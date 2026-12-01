@@ -10,6 +10,7 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app/client/discovery"
 	hregistry "github.com/cloudwego/hertz/pkg/app/server/registry"
+	nnsreg "github.com/oekit/nns/registry"
 	ereg "github.com/oekit/registry"
 	registrymocks "github.com/oekit/registry/registrymocks"
 )
@@ -309,6 +310,8 @@ func TestRegistry_Register_TimeoutBudget(t *testing.T) {
 
 // TestRegistryOptions_TimeoutFailFast #336 回归：预算选项 d<=0 构造期 panic
 // （对齐 kitex #191/#212 口径——预算是护栏，非法值静默接受等于没护栏）。
+// 薄壳化后选项集住单源 [nnsreg.RegisterCore]，直接对核心应用（不经
+// NewRegistry 的前缀注入）。
 func TestRegistryOptions_TimeoutFailFast(t *testing.T) {
 	for name, opt := range map[string]RegistryOption{
 		"WithRegisterTimeout":   WithRegisterTimeout(0),
@@ -320,9 +323,23 @@ func TestRegistryOptions_TimeoutFailFast(t *testing.T) {
 					t.Fatalf("%s(d<=0) 必须 panic（构造期 fail-fast）", name)
 				}
 			}()
-			opt(&hertzRegistry{})
+			opt(nnsreg.NewRegisterCore(&registrymocks.Registrar{}))
 		})
 	}
+}
+
+// TestRegistryOptions_TimeoutPanicPrefix 前缀注入契约（Lane-3 中#4）：经
+// [NewRegistry] 构造（领域前缀 "hertz registry: " 前置注入）时，预算选项
+// panic 文案与历史逐字一致——直连消费方错误形态零变化的运行期钉子。
+func TestRegistryOptions_TimeoutPanicPrefix(t *testing.T) {
+	defer func() {
+		p := recover()
+		msg, ok := p.(string)
+		if !ok || !strings.HasPrefix(msg, "hertz registry: WithRegisterTimeout requires d > 0, got ") {
+			t.Errorf("panic = %v, want historical hertz-prefix text", p)
+		}
+	}()
+	NewRegistry(&registrymocks.Registrar{}, WithRegisterTimeout(0))
 }
 
 // TestRegistry_DefaultServiceNameFallback #336 回归：Info.ServiceName 空串时
