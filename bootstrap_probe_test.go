@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app/server"
+	"github.com/oekit/core/lifecycle"
 	"github.com/oekit/logx"
 	"github.com/oekit/pkg/errors"
 )
@@ -153,7 +154,9 @@ func TestRunServer_ReadyProbe_ShutdownBeforeProbeStart(t *testing.T) {
 }
 
 // TestProbeAndReady_AbortedReturnsSentinel 钉住探活侧的哨兵语义：
-// ctx 被取消 ⇒ 返回可判别的 errProbeAborted（errors.Is 命中）。
+// ctx 被取消 ⇒ 返回可判别的 lifecycle.ErrProbeAborted（errors.Is 命中）。
+// 哨兵单源自 core/lifecycle 下沉哨兵（原本地别名 errProbeAborted 随外层
+// 编排收编 bootstrap.RunServerCore 一并退役，判定语义不变）。
 func TestProbeAndReady_AbortedReturnsSentinel(t *testing.T) {
 	h := server.New(server.WithHostPorts("127.0.0.1:0"))
 	app := newFakeLifecycleApp()
@@ -161,12 +164,9 @@ func TestProbeAndReady_AbortedReturnsSentinel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // 已取消
 
-	err := probeAndReady(ctx, app, "test-svc", h, &runServerConfig{
-		onReady:      func(context.Context) {},
-		probeTimeout: 30 * time.Second,
-	})
-	if !errors.Is(err, errProbeAborted) {
-		t.Fatalf("probeAndReady err = %v, want errProbeAborted", err)
+	err := probeAndReady(ctx, app, "test-svc", h, func(context.Context) {}, 30*time.Second)
+	if !errors.Is(err, lifecycle.ErrProbeAborted) {
+		t.Fatalf("probeAndReady err = %v, want lifecycle.ErrProbeAborted", err)
 	}
 }
 
@@ -177,14 +177,11 @@ func TestProbeAndReady_TimeoutIsNotAbort(t *testing.T) {
 	h := server.New(server.WithHostPorts("127.0.0.1:0"))
 	app := newFakeLifecycleApp()
 
-	err := probeAndReady(context.Background(), app, "test-svc", h, &runServerConfig{
-		onReady:      func(context.Context) {},
-		probeTimeout: 100 * time.Millisecond,
-	})
+	err := probeAndReady(context.Background(), app, "test-svc", h, func(context.Context) {}, 100*time.Millisecond)
 	if err == nil {
 		t.Fatal("probeAndReady must fail when the probe target is unreachable")
 	}
-	if errors.Is(err, errProbeAborted) {
+	if errors.Is(err, lifecycle.ErrProbeAborted) {
 		t.Fatalf("probe timeout must not be reported as abort: %v", err)
 	}
 }
