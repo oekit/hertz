@@ -2,24 +2,16 @@ package hertz
 
 import (
 	"context"
-	"runtime/debug"
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app/server"
+	"github.com/oekit/bootstrap"
 	"github.com/oekit/concurrency/async"
 	"github.com/oekit/core/lifecycle"
 	"github.com/oekit/logx"
-	"github.com/oekit/pkg/errors"
 )
 
 var bootstrapLog = logx.Delegating("hertz-bootstrap")
-
-// errProbeAborted 是「探活被正常关停打断」的哨兵错误（#48）的 hertz 侧本地
-// 别名（#208 消费 core/lifecycle.ReadyProbe 单源）：哨兵实现单源自
-// lifecycle.ErrProbeAborted（同一下沉哨兵，文案与 errors.Is 判定逐字一致），
-// 本地别名仅为既有调用点/测试的名称可读性保留——探活被关停打断（正常终止 ⇒
-// 预期路径）与探活失败（启动失败 ⇒ 请求关机）的语义拆分见 lifecycle 包文档。
-var errProbeAborted = lifecycle.ErrProbeAborted
 
 // RunServerOption 配置 RunServer 的就绪回调行为。
 type RunServerOption func(*runServerConfig)
@@ -124,6 +116,12 @@ func WithReadyProbeTimeout(d time.Duration) RunServerOption {
 //
 // ⚠️ userFn 返回 = 主动关机。若 RunServer 后直接 return nil，
 // bootstrap.Run 会立即执行 shutdown 序列，服务器启动即退出。
+//
+// 外层编排（GoBackground 包装、panic recover→关机、禁用探活→Run 前同步回调、
+// async.GoSafe 探活三分叉、Run 失败→关机、探活超时归一）自 2026-12-01 服务族
+// 审计条目 1 起单源委托 bootstrap.RunServerCore（oekit/bootstrap#334，与
+// kitex.RunServer 共用同一份骨架）；hertz 侧只保留领域皮——AddResource 的
+// 双路关闭容忍（#166/#179）与 probeAndReady 的目标解析/就绪门/日志。
 func RunServer(app lifecycle.App, name string, h *server.Hertz, opts ...RunServerOption) {
 	cfg := &runServerConfig{}
 	for _, opt := range opts {
@@ -152,49 +150,21 @@ func RunServer(app lifecycle.App, name string, h *server.Hertz, opts ...RunServe
 	// godoc 承诺一致），且不启动探活协程。禁用探活的典型动机恰是「addr 不可
 	// 拨号」场景（自定义 listener / 不可路由主机名）：若仍照跑探活，必然失败
 	// 并触发 RequestShutdown——被禁用的探活反而把服务在启动期杀掉。
-	if cfg.onReady != nil && cfg.probeDisabled {
-		bootstrapLog.Info("hertz ready probe disabled, invoking onReady synchronously before run", "name", name)
-		cfg.onReady(app.Context())
-	}
-	app.GoBackground(name+"-run", func(_ context.Context) {
-		defer func() {
-			if r := recover(); r != nil {
-				bootstrapLog.Error("hertz server start panicked, requesting shutdown",
-					"name", name, "panic", r, "stack", string(debug.Stack()))
-				app.RequestShutdown()
-			}
-		}()
-		if cfg.onReady != nil && !cfg.probeDisabled {
-			// 探活必须与 h.Run() **并发**（#43）：监听端口是在 h.Run() 内部
-			// （engine.Run → listenAndServe）才绑定的，先探活后启动必然
-			// connection refused ⇒ 探活必超时 ⇒ server 根本不会启动。
-			// 探活协程只负责「探活 + 回调 onReady + 探活失败则按启动失败关机」，
-			// h.Run() 仍在本 goroutine 内跑（其 panic 由上面的 recover 兜住）。
-			probeCtx, cancelProbe := context.WithCancel(app.Context())
-			defer cancelProbe()
-			async.GoSafe(func() {
-				err := probeAndReady(probeCtx, app, name, h, cfg)
-				if err == nil {
-					return
-				}
-				if errors.Is(err, errProbeAborted) {
-					// 正常关停打断探活（#48）：**预期路径，不是探活失败**。
-					// 只记一条 Info，不请求关机——进程正在关停，RequestShutdown
-					// 此刻是多余动作（旧实现此处打 ERROR「ready probe failed，
-					// requesting shutdown」，把关停误报成启动失败）。
-					bootstrapLog.Info("hertz ready probe aborted by shutdown", "name", name)
-					return
-				}
-				bootstrapLog.Error("hertz ready probe failed, requesting shutdown",
-					"name", name, logx.ErrKey, err)
-				app.RequestShutdown()
-			})
-		}
-		if err := h.Run(); err != nil {
-			bootstrapLog.Error("hertz server stopped with error, requesting shutdown",
-				"name", name, logx.ErrKey, err)
-			app.RequestShutdown()
-		}
+	// （同步回调时机与文案是 hertz 契约位，经 ProbeDisabledBeforeBackground /
+	// ProbeDisabledMsg 传给骨架保序，见 bootstrap.ServerRunSpec。）
+	bootstrap.RunServerCore(app, bootstrap.ServerRunSpec{
+		Component:                     "hertz",
+		Name:                          name,
+		Log:                           bootstrapLog,
+		OnReady:                       cfg.onReady,
+		ProbeDisabled:                 cfg.probeDisabled,
+		ProbeTimeout:                  cfg.probeTimeout,
+		ProbeDisabledMsg:              "hertz ready probe disabled, invoking onReady synchronously before run",
+		ProbeDisabledBeforeBackground: true,
+		Probe: func(ctx context.Context, probeTimeout time.Duration) error {
+			return probeAndReady(ctx, app, name, h, cfg.onReady, probeTimeout)
+		},
+		Run: h.Run,
 	})
 }
 
@@ -219,18 +189,6 @@ func shutdownErrTolerable(wasRunning bool, err error) bool {
 	return err == nil || !wasRunning
 }
 
-// probeTimeoutOrDefault 归一探活超时：零值/缺省 = 默认 5s（#129）。默认值
-// 单源自 lifecycle.DefaultProbeTimeout（#208 消费，原本地
-// defaultReadyProbeTimeout 常量删除，逐值一致 5s）。负数不会走到这里
-// （probeDisabled 时 RunServer 不启动探活，#146），不再存在「负数悄悄换
-// 默认值继续探」的回退。
-func (cfg *runServerConfig) probeTimeoutOrDefault() time.Duration {
-	if cfg.probeTimeout <= 0 {
-		return lifecycle.DefaultProbeTimeout
-	}
-	return cfg.probeTimeout
-}
-
 // probeAndReady 探活监听地址，可建连并通过退出复核后执行 onReady。
 //
 // #208 消费后 dial 循环、超时预算（总超时/单次 dial 500ms/重试 100ms）、
@@ -244,8 +202,8 @@ func (cfg *runServerConfig) probeTimeoutOrDefault() time.Duration {
 //     启动失败（netpoll 监听失败直接 panic），此时不得回调 onReady，否则会
 //     把不属于自己的实例注册到注册中心；
 //   - **关停优先于超时判定**（#48）：ctx 被取消（正常关停）时 ReadyProbe.Run
-//     返回哨兵 errProbeAborted（= lifecycle.ErrProbeAborted），调用方按
-//     正常终止处置，不误报启动失败；
+//     返回哨兵 lifecycle.ErrProbeAborted（三分叉处置单源在
+//     bootstrap.RunServerCore），调用方按正常终止处置，不误报启动失败；
 //   - 探活目标解析（#131）：优先 Options.Addr（server.WithHostPorts 只存
 //     单个地址；server.WithListener 也会把 Addr 设为 ln.Addr()）。Addr 为空
 //     但保留了 Listener 时退回探 listener 地址；两者皆空（server 将在
@@ -258,7 +216,12 @@ func (cfg *runServerConfig) probeTimeoutOrDefault() time.Duration {
 // app.Context()) 同口径）：典型用途是延迟注册 app.Ready()，回调的生命周期
 // 与 app 一致而非探活协程；其 panic 由 ReadyProbe.Run 转为 error 返回
 // （#152 单源），走既有失败链（Error 日志 + RequestShutdown）。
-func probeAndReady(ctx context.Context, app lifecycle.App, name string, h *server.Hertz, cfg *runServerConfig) error {
+//
+// probeTimeout 由 bootstrap.RunServerCore 归一后下发（0/缺省 →
+// lifecycle.DefaultProbeTimeout=5s，归一单源随外层编排收编进骨架，本地
+// probeTimeoutOrDefault 退役）；负数不会走到这里（WithReadyProbeTimeout
+// 负数路由到骨架的禁用分支，#146）。
+func probeAndReady(ctx context.Context, app lifecycle.App, name string, h *server.Hertz, onReady func(context.Context), probeTimeout time.Duration) error {
 	network, addr := probeTarget(h)
 	if addr == "" {
 		// 无任何可探地址（Addr 与 Listener 皆空）：无法 TCP dial，退化为
@@ -274,12 +237,12 @@ func probeAndReady(ctx context.Context, app lifecycle.App, name string, h *serve
 		watchEngineRunning(ctx, stopWatch, h, started, exited)
 	})
 
-	probe := lifecycle.NewReadyProbe(lifecycle.WithProbeTimeout(cfg.probeTimeoutOrDefault()))
+	probe := lifecycle.NewReadyProbe(lifecycle.WithProbeTimeout(probeTimeout))
 	err := probe.Run(ctx, lifecycle.ProbeRequest{
 		Target:  func(context.Context) (string, string) { return network, addr },
 		Started: started,
 		Exited:  exited,
-		OnReady: func(context.Context) { cfg.onReady(app.Context()) },
+		OnReady: func(context.Context) { onReady(app.Context()) },
 	})
 	if err == nil {
 		bootstrapLog.Info("hertz ready probe passed", "name", name, "addr", addr)

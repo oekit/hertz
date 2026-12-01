@@ -6,7 +6,7 @@ require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/hertz-contrib/obs-opentelemetry/tracing v0.4.1
 	github.com/hertz-contrib/tracer v0.0.0-20230215022931-b246a2eb0173
-	github.com/oekit/bootstrap v0.8.0
+	github.com/oekit/bootstrap v0.9.0
 	github.com/oekit/concurrency v0.42.0
 	github.com/oekit/core v0.21.0
 	github.com/oekit/core/transport/hertzbridge v0.1.1
@@ -15,7 +15,7 @@ require (
 	github.com/oekit/middleware v0.26.0
 	github.com/oekit/nns v0.13.0
 	github.com/oekit/nns/nacos v0.1.0
-	github.com/oekit/pkg v0.65.0
+	github.com/oekit/pkg v0.67.0
 	github.com/oekit/registry v0.10.0
 	github.com/oekit/registry/nacos v0.2.0
 	github.com/oekit/tracing v0.5.0

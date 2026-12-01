@@ -729,30 +729,27 @@ func TestRunServer_ReadyProbeTimeoutZero_StillProbes(t *testing.T) {
 }
 
 // TestWithReadyProbeTimeout_Semantics 单元钉住选项语义（#129）：
-// 负数=禁用探活；零/缺省=探活 + 默认 5s；正数=按值。
+// 负数=禁用探活；零/缺省=探活 + 默认 5s；正数=按值。超时归一（0 → 默认 5s）
+// 的单源随外层编排收编进 bootstrap.RunServerCore（oekit/bootstrap#334），
+// 本地 probeTimeoutOrDefault 退役——归一断言移至 bootstrap 的
+// TestRunServerCore_ProbeTimeoutNormalized；本用例钉住 option → config 映射。
 func TestWithReadyProbeTimeout_Semantics(t *testing.T) {
 	cfg := &runServerConfig{}
 	if cfg.probeDisabled {
 		t.Fatal("default config must have probe enabled (缺省=探活+默认 5s)")
-	}
-	if got := cfg.probeTimeoutOrDefault(); got != 5*time.Second {
-		t.Fatalf("default probe timeout = %v, want 5s", got)
 	}
 
 	WithReadyProbeTimeout(0)(cfg)
 	if cfg.probeDisabled {
 		t.Fatal("zero timeout must not disable probe")
 	}
-	if got := cfg.probeTimeoutOrDefault(); got != 5*time.Second {
-		t.Fatalf("zero probe timeout = %v, want default 5s", got)
-	}
 
 	WithReadyProbeTimeout(3 * time.Second)(cfg)
 	if cfg.probeDisabled {
 		t.Fatal("positive timeout must not disable probe")
 	}
-	if got := cfg.probeTimeoutOrDefault(); got != 3*time.Second {
-		t.Fatalf("probe timeout = %v, want 3s", got)
+	if cfg.probeTimeout != 3*time.Second {
+		t.Fatalf("probe timeout = %v, want 3s", cfg.probeTimeout)
 	}
 
 	WithReadyProbeTimeout(-1)(cfg)
