@@ -1,3 +1,15 @@
+## [render/v0.1.1] — 2026-12-02
+
+- chore: 补齐本版版本节——上一个已发布 tag（render/v0.1.0）的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上并带出新的地板：v0.1.0。内容同 v0.1.0（msgpack Render 首发随 hertz#430 根嵌套化）
+
+## [hertztracer/v0.1.1] — 2026-12-02
+
+- chore: 补齐本版版本节——上一个已发布 tag（hertztracer/v0.1.0）的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上并带出新的地板：v0.1.0。内容同 v0.1.0（OpenTracing tracing 接入首发随 hertz#430）
+
+## [hertzotel/v0.1.1] — 2026-12-02
+
+- chore: 补齐本版版本节——上一个已发布 tag（hertzotel/v0.1.0）的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上并带出新的地板：v0.1.0。内容同 v0.1.0（OTel tracing 接入首发随 hertz#430）
+
 ## [v0.19.0] — 2026-12-02
 
 - refactor!: 根模块嵌套化瘦身——render/hertztracer/hertzotel 三嵌套 + nns/tests 测试配套模块（2026-12-01 审计 R3 架构面，hertz#430，hertz#442；三嵌套 v0.1.0 同 train）——根 go.mod 114→54 行：摘 msgpack/opentracing/hertz-contrib/tracer/obs-opentelemetry 直 require（各只 1 生产文件在用，B2 同款嵌套化，import 路径全不变零 breaking）+ nns/nacos 与 registry/nacos（仅测试在用，生产构建图零引用，nacos-sdk 全家桶 63 传递依赖全清）；`go list -deps .` nacos/msgpack/opentracing/otel SDK 全部 0 命中；根构建 448→396 包（唯一残留 otel/trace API 面来自 health→tracing/traceid 既有边）。三嵌套模块 render/v0.1.0、hertztracer/v0.1.0、hertzotel/v0.1.0 同 train 首发（nns/tests 不对外 go get，tracing/tests 先例）
