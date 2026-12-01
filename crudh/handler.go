@@ -13,6 +13,7 @@ import (
 	"github.com/oekit/hertz/validatorh"
 	mw "github.com/oekit/middleware"
 	"github.com/oekit/pkg/errors"
+	"github.com/oekit/pkg/pagination"
 )
 
 // defaultIDParam 是路径参数的缺省名字（hertz 缺省路由模板用 ":id"）。
@@ -320,11 +321,11 @@ func (h *Handler[T, ID, C, U]) List(ctx context.Context, c *app.RequestContext) 
 		pageSize, _ := strconv.Atoi(c.Query("page_size"))
 		if resp != nil {
 			resp.Page, resp.PageSize = page, pageSize
-			if pageSize > 0 {
-				resp.Pages = int((resp.Total + int64(pageSize) - 1) / int64(pageSize))
-			} else {
-				resp.Pages = 0
-			}
+			// 页数算式收编 pagination.ComputePages 单源（gormx#248 同款）：
+			// 整数 ceil + int 饱和，替代手写 (total+pageSize-1)/pageSize——
+			// 手写式在 total 极大时溢出回绕成负页数。回显 basis（请求原值、
+			// 未归一化口径）保持不变。
+			resp.Pages = pagination.ComputePages(resp.Total, pageSize)
 		}
 	}
 
