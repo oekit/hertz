@@ -1,3 +1,7 @@
+## [v0.19.1] — 2026-12-04
+
+- refactor(registry): 直连 Registry 薄壳化——RegisterCore 下探收敛 nns 单源（#452，第七轮审计 Lane3 中#4；执行面 -15 行、选项零 breaking）+ health 收割骨架消费单源 healthz.Harvest + 哨兵/panic 习语统一（#458，Lane3 条目6）；随车 bootstrap 地板正式版 v0.9.1（伪版本回钉 #460）+ middleware v0.27.2 + pkg v0.69.0
+
 ## [hertztracer/v0.1.2] — 2026-12-02
 
 - chore: 补齐本版版本节——上一个已发布 tag 的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上；依赖地板随 align 追平 pkg v0.68.2（hertz#447）
