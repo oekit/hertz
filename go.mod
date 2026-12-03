@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/bootstrap v0.9.0
+	github.com/oekit/bootstrap v0.9.1-0.20261203184656-7d65ba860985
 	github.com/oekit/concurrency v0.43.0
 	github.com/oekit/core v0.21.0
 	github.com/oekit/core/transport/hertzbridge v0.1.1

@@ -62,3 +62,37 @@ func TestHarvestTimed_RealTimeoutStillLabeled(t *testing.T) {
 		t.Fatalf("未返回 check 未补记 timeout: %+v", results[1])
 	}
 }
+
+// TestHarvestTimed_NilDeadlineWaitsAll 钉住 checkTimeout<=0 路径：deadline
+// 传 nil（无超时）时经同一收割单源收满全部结果才返回、绝不补记 timeout
+// （第七轮审计 Lane3 条目6 收编后该路径改走 harvestTimed，语义与原
+// wg.Wait + 逐条读取一致）。
+func TestHarvestTimed_NilDeadlineWaitsAll(t *testing.T) {
+	checkers := []*Checker{
+		NamedChecker("a", func(ctx context.Context) error { return nil }),
+		NamedChecker("b", func(ctx context.Context) error { return nil }),
+	}
+	results := make([]CheckResult, len(checkers))
+	filled := make([]bool, len(checkers))
+	ch := make(chan indexedResult, len(checkers))
+	// 乱序投递：idx=1 先到，钉住 deliver 按 idx 落位（而非到达顺序）
+	ch <- indexedResult{idx: 1, res: CheckResult{Name: "b", Status: StatusOK}}
+	ch <- indexedResult{idx: 0, res: CheckResult{Name: "a", Status: StatusDegraded, Error: "check degraded"}}
+
+	harvestTimed(checkers, results, filled, ch, nil)
+
+	for i, ck := range checkers {
+		if !filled[i] {
+			t.Fatalf("nil deadline 必须收满全部结果, filled=%v", filled)
+		}
+		if results[i].Name != ck.Name {
+			t.Fatalf("results[%d] 落位错误: %+v（应按 idx 而非到达顺序）", i, results[i])
+		}
+		if results[i].Status == StatusError {
+			t.Fatalf("nil deadline 下不得补记 timeout: %+v", results[i])
+		}
+	}
+	if results[0].Status != StatusDegraded {
+		t.Errorf("degraded 结果须原样保留: %+v", results[0])
+	}
+}
