@@ -9,7 +9,7 @@ go 1.26.0
 // 其余 oekit 依赖直接 require 已发布版本（嵌套模块发布后 replace 无效）。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/hertz v0.19.0
+	github.com/oekit/hertz v0.19.1
 	github.com/oekit/nns v0.14.0
 	github.com/oekit/nns/nacos v0.2.0
 	github.com/oekit/registry v0.11.1
