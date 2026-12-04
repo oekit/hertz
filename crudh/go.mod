@@ -37,7 +37,7 @@ require (
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/authx v0.17.0 // indirect
+	github.com/oekit/authx v0.17.1 // indirect
 	github.com/oekit/concurrency v0.43.0 // indirect
 	github.com/oekit/core v0.21.0 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.1 // indirect

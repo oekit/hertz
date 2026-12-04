@@ -25,7 +25,7 @@ require (
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/authx v0.17.0 // indirect
+	github.com/oekit/authx v0.17.1 // indirect
 	github.com/oekit/bootstrap v0.9.1 // indirect
 	github.com/oekit/concurrency v0.43.0 // indirect
 	github.com/oekit/core v0.21.0 // indirect
