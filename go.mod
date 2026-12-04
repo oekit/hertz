@@ -21,7 +21,7 @@ require (
 
 require (
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
-	github.com/oekit/authx v0.17.0 // indirect
+	github.com/oekit/authx v0.17.1 // indirect
 )
 
 require (
