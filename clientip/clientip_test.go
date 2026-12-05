@@ -191,8 +191,20 @@ func TestGetClientIPWithDefaultProxies_RealRequest(t *testing.T) {
 func resetProxyCaches() {
 	proxySetBuckets.Clear()
 	proxySetCacheSize.Store(0)
+	proxySetBucketCount.Store(0)
 	proxySetByIdentity.Clear()
 	proxySetIdentitySize.Store(0)
+}
+
+// cachedProxySetEntry 在内容缓存里纯查找清单对应的条目（不创建桶）；
+// 未缓存返回 nil。缓存收录断言用——不能借 getOrCreateProxySetBucket，
+// 它在 R10 修复后到上限即拒绝建桶。
+func cachedProxySetEntry(proxies []string) *proxySetEntry {
+	b, ok := proxySetBuckets.Load(proxyListHash(proxies))
+	if !ok {
+		return nil
+	}
+	return lookupProxySetEntry(b.(*proxySetBucket), proxies)
 }
 
 // warnCounter 是 warnBadProxyList 的测试替身：计数 + 换装/还原。
@@ -391,7 +403,7 @@ func TestTrustedProxySetFor_CachesByContent(t *testing.T) {
 	if setA1 != setA2 {
 		t.Error("same list must reuse the cached set (pointer identity)")
 	}
-	if e := lookupProxySetEntry(getOrCreateProxySetBucket(proxyListHash(listA)), listA); e == nil || e.err != nil {
+	if e := cachedProxySetEntry(listA); e == nil || e.err != nil {
 		t.Error("list A must be cached")
 	}
 
@@ -458,12 +470,104 @@ func TestTrustedProxySetFor_CacheLimit(t *testing.T) {
 	// 上限之后的清单不再入缓存，但仍解析正确。
 	list := []string{"203.0.113.0/24"}
 	_ = trustedProxySetFor(list)
-	if e := lookupProxySetEntry(getOrCreateProxySetBucket(proxyListHash(list)), list); e != nil {
+	if e := cachedProxySetEntry(list); e != nil {
 		t.Error("entries beyond the limit must not be cached")
 	}
 	c := app.NewContext(0)
 	if got := GetClientIP(c, list); got != "0.0.0.0" {
 		t.Errorf("beyond-limit list must still resolve correctly, got %q", got)
+	}
+}
+
+// TestTrustedProxySetFor_ContentBucketLimit 回归 R10：内容哈希桶表必须有界。
+// 此前每次哈希 miss 都无条件创建桶（即使条目数已达上限、条目根本不会入库），
+// 「每请求传入新清单」的病态用法让桶表无界增长（每桶一个 mutex + sync.Map
+// 条目，长期运行服务缓慢泄漏内存）。修复后桶表与条目表同样有上限：超限的
+// 新清单逐请求现算（正确性不变，仅丢缓存收益），已缓存清单不被淘汰。
+func TestTrustedProxySetFor_ContentBucketLimit(t *testing.T) {
+	resetProxyCaches()
+
+	// 先缓存一份稳定清单：桶表写满后它必须仍在（拒绝新桶 ≠ 淘汰旧桶）。
+	stable := []string{"192.0.2.0/24"}
+	stableSet := trustedProxySetFor(stable)
+	if stableSet == nil {
+		t.Fatal("stable list must resolve")
+	}
+
+	// 病态用法：每请求一份全新清单（内容各不相同）。2000 > 两类上限，
+	// 足以覆盖「条目表已满 → 空桶仍被创建」的路径。
+	const distinctLists = 2000
+	for i := range distinctLists {
+		_ = trustedProxySetFor([]string{fmt.Sprintf("10.%d.%d.%d/32", (i>>16)&0xff, (i>>8)&0xff, i&0xff)})
+	}
+
+	buckets := 0
+	proxySetBuckets.Range(func(_, _ any) bool {
+		buckets++
+		return true
+	})
+	if buckets > proxyBucketTableLimit {
+		t.Fatalf("content-hash bucket table grew to %d (want <= %d): empty buckets are created on miss even after the entry limit", buckets, proxyBucketTableLimit)
+	}
+	if got := proxySetBucketCount.Load(); int(got) != buckets {
+		t.Fatalf("bucket counter = %d, map length = %d (counter must track the hard bound)", got, buckets)
+	}
+	if n := proxySetCacheSize.Load(); n > proxySetCacheLimit {
+		t.Fatalf("content cache entries = %d, want <= %d", n, proxySetCacheLimit)
+	}
+
+	// 超限后传入的清单仍解析正确（走现算路径）。
+	late := []string{"203.0.113.0/24"}
+	if got := trustedProxySetFor(late); got == nil {
+		t.Fatal("beyond-limit list must still resolve correctly")
+	}
+
+	// 已缓存的清单不被淘汰：同内容的新切片仍命中同一集合指针。
+	if got := trustedProxySetFor([]string{"192.0.2.0/24"}); got != stableSet {
+		t.Fatal("refusing new buckets must not evict already-cached lists")
+	}
+}
+
+// TestTrustedProxySetFor_ContentBucketLimit_Concurrent 并发压测桶表上限：
+// 多个 goroutine 同时灌入互不相同的清单，桶数/条目数都不越界、计数器与
+// map 表长一致（上限是硬上界而非近似），每条清单结果仍正确（-race 验证）。
+func TestTrustedProxySetFor_ContentBucketLimit_Concurrent(t *testing.T) {
+	resetProxyCaches()
+
+	const (
+		workers   = 16
+		perWorker = 200 // 16*200 = 3200 份不同清单，超过两类上限
+	)
+	var wg sync.WaitGroup
+	for w := range workers {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			for i := range perWorker {
+				n := w*perWorker + i
+				list := []string{fmt.Sprintf("10.%d.%d.%d/32", (n>>16)&0xff, (n>>8)&0xff, n&0xff)}
+				if set := trustedProxySetFor(list); set == nil {
+					t.Errorf("list %v must resolve to a non-nil set", list)
+					return
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+
+	buckets := 0
+	proxySetBuckets.Range(func(_, _ any) bool {
+		buckets++
+		return true
+	})
+	if buckets > proxyBucketTableLimit {
+		t.Fatalf("bucket table = %d, want <= %d", buckets, proxyBucketTableLimit)
+	}
+	if got := proxySetBucketCount.Load(); int(got) != buckets {
+		t.Fatalf("bucket counter = %d, map length = %d (must stay in sync under concurrency)", got, buckets)
+	}
+	if n := proxySetCacheSize.Load(); n > proxySetCacheLimit {
+		t.Fatalf("content cache entries = %d, want <= %d", n, proxySetCacheLimit)
 	}
 }
 
