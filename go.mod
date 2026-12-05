@@ -11,7 +11,7 @@ require (
 	github.com/oekit/logx v0.14.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/middleware v0.28.0
-	github.com/oekit/nns v0.14.0
+	github.com/oekit/nns v0.14.1
 	github.com/oekit/pkg v0.69.1
 	github.com/oekit/registry v0.11.2
 	github.com/oekit/tracing v0.5.1
