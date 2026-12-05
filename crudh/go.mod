@@ -8,7 +8,7 @@ go 1.26.0
 // 下游按 require 版本解析（与 logx/hlog 先例同款：replace 不随发布生效）。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/gormx v0.16.1
+	github.com/oekit/gormx v0.16.2
 	github.com/oekit/hertz/validatorh v0.1.1
 	github.com/oekit/middleware v0.28.0
 	github.com/oekit/pkg v0.69.1
@@ -43,7 +43,7 @@ require (
 	github.com/oekit/core/transport/hertzbridge v0.1.1 // indirect
 	github.com/oekit/logx v0.14.0 // indirect
 	github.com/oekit/metrics v0.4.3 // indirect
-	github.com/oekit/registry v0.11.2 // indirect
+	github.com/oekit/registry v0.11.3 // indirect
 	github.com/oekit/tracing v0.5.1 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect

@@ -12,7 +12,7 @@ require (
 	github.com/oekit/hertz v0.19.1
 	github.com/oekit/nns v0.14.1
 	github.com/oekit/nns/nacos v0.2.0
-	github.com/oekit/registry v0.11.2
+	github.com/oekit/registry v0.11.3
 	github.com/oekit/registry/nacos v0.4.0
 )
 
