@@ -11,7 +11,9 @@
 // 身份（切片底层数组 + 长度）做 O(1) 快缓存，每份清单只 ParseCIDR 一次；缓存
 // 命中后请求期只剩网段包含判定。同一底层数组的清单被逐请求传入（启动期配置的
 // 标准形态）时零哈希、零深比较；调用方每请求构造新切片时退到内容指纹缓存
-// （仍免逐条 ParseCIDR）。前提：清单传入后不得原地改写条目——按身份缓存，
+// （仍免逐条 ParseCIDR）。两级缓存均有上限（身份/内容各 1024 条、内容哈希桶
+// 表 1024 个桶）：超限的新清单逐请求现算（正确性不变，仅丢缓存收益），已缓存
+// 条目不淘汰（R10）。前提：清单传入后不得原地改写条目——按身份缓存，
 // 改写会拿到旧集合，变更清单请构造新切片。更高要求的场景（清单在配置加载期
 // 可得）推荐 [New] / [NewWithXRI] 预构造 [Resolver]——构造期严格解析、非法
 // 清单返回 error，不经过请求路径。
@@ -48,8 +50,8 @@ var clientipLog = logx.Delegating("clientip")
 // trustedProxies 为 nil 或空时只认对端地址（fail-closed：未声明可信来源的 XFF
 // 一律不采信）。
 //
-// 性能与失败语义（#174/#224/#237）：清单按身份/内容两级缓存，每份清单只在
-// 首次调用时解析一次，缓存命中后请求期只剩网段包含判定；解析为**严格模式**
+// 性能与失败语义（#174/#224/#237）：清单按身份/内容两级缓存，缓存容量内每份
+// 清单只在首次调用时解析一次，缓存命中后请求期只剩网段包含判定；解析为**严格模式**
 // ——清单含非法条目时 fail-closed（不信任任何代理头，回退对端地址）并每份
 // 坏清单告警一次。不 panic（#224）：panic 落在请求热路径，Recovery 缺失时
 // 冲垮连接、存在时每请求 500 + panic 栈噪声。需要在启动期拿到错误而非运行期
@@ -254,14 +256,23 @@ type proxySetBucket struct {
 // #237）。
 //
 // 清单是启动期配置、几乎不变 ⇒ 不同清单条数极少；配置变更 = 内容变化 = 新
-// 哈希/新条目，天然可见。总量有上限（proxySetCacheLimit）：达到上限后新清单
-// 退化为逐请求解析（正确性不变，只丢缓存收益），防御「把请求期输入当清单传入」
-// 的病态用法打爆内存。
+// 哈希/新条目，天然可见。两维都有硬上限：条目数 ≤ proxySetCacheLimit、桶数
+// ≤ proxyBucketTableLimit。达到任一上限后新清单退化为逐请求解析（正确性
+// 不变，只丢缓存收益），且**已缓存条目与桶不淘汰**——防御「把请求期输入当
+// 清单传入」的病态用法打爆内存，同时保证攻击性流量挤不掉启动期配置的清单。
+// R10：此前哈希 miss 无条件建桶，条目满后每份新清单仍留下一个空桶，桶表
+// 随请求数无界增长（缓慢泄漏）。
 var proxySetBuckets sync.Map // uint64 → *proxySetBucket
 
-// proxySetCacheSize 是内容缓存当前条目数（只增不减；条目极小，进程生命周期
-// 内不需要淘汰）。
+// proxySetCacheSize 是内容缓存当前条目数（含并发未命中窗口内的在途预留
+// 槽位；无并发时与实际条目数一致）。只增不减：达到 proxySetCacheLimit 后
+// 不再收录新条目，存量条目常驻——进程生命周期内不淘汰。
 var proxySetCacheSize atomic.Int64
+
+// proxySetBucketCount 是内容哈希桶表的当前桶数（含并发未命中窗口内的在途
+// 预留槽位；无并发时与 proxySetBuckets 的表长严格一致）。建桶前先 CAS 占位，
+// 桶数上限因此是硬上界：即使条目已满、插入被拒，也不会再留下空桶（R10）。
+var proxySetBucketCount atomic.Int64
 
 // proxySetByIdentity 是身份快路径缓存：切片身份（底层数组首元素指针 + 长度）
 // → 条目。同一底层数组的同长度切片内容必然一致（前提：传入后不原地改写
@@ -270,15 +281,21 @@ var proxySetCacheSize atomic.Int64
 // 1000 条清单比预解析形态慢 2.5 倍）。
 var proxySetByIdentity sync.Map // proxySetIdentityKey → *proxySetEntry
 
-// proxySetIdentitySize 是身份缓存当前条目数（上限与内容缓存同款：防「每请求
-// 造新切片」的病态用法撑爆身份缓存）。
+// proxySetIdentitySize 是身份缓存当前条目数（含并发窗口内的在途预留槽位；
+// 无并发时与实际条目数一致）。上限与内容缓存同款：防「每请求造新切片」的
+// 病态用法撑爆身份缓存。
 var proxySetIdentitySize atomic.Int64
 
-// proxySetCacheLimit 是单类缓存条目数上限（1024 份不同清单对「启动期配置」
-// 形态已极端宽裕）；proxyBucketLimit 是单桶条目上限（压住碰撞链的扫描成本）。
+// proxySetCacheLimit 是单类缓存的条目数上限（身份缓存与内容缓存各自独立
+// 计数；1024 份不同清单对「启动期配置」形态已极端宽裕）；proxyBucketLimit
+// 是单桶条目上限（压住碰撞链的扫描成本）；proxyBucketTableLimit 是内容
+// 哈希桶表的桶数上限（取与条目上限同值：常规散列下每个条目占一个桶，容量
+// 匹配；并发未命中窗口里极少数被拒绝插入的桶可能留空，仅轻微缩小可用容量，
+// 不影响正确性）——达到后不再创建新桶，超限清单逐请求现算。
 const (
-	proxySetCacheLimit = 1024
-	proxyBucketLimit   = 8
+	proxySetCacheLimit    = 1024
+	proxyBucketLimit      = 8
+	proxyBucketTableLimit = 1024
 )
 
 // proxySetIdentityKey 是清单切片的身份键。len==0 无键（空清单恒 fail-closed，
@@ -306,6 +323,11 @@ func identityKeyOf(proxies []string) (proxySetIdentityKey, bool) {
 //   - 内容指纹路径（O(n)，兜底）：身份未命中（调用方每请求构造新切片）按
 //     内容指纹缓存，命中免逐条 ParseCIDR（#174 形态），命中后仍需算指纹。
 //
+// 两级缓存都有硬上限（身份/内容条目各 proxySetCacheLimit，内容哈希桶表
+// proxyBucketTableLimit 个桶）：超限的清单不收录、逐请求现算（正确性
+// 不变，仅丢缓存收益），已缓存条目不被淘汰——攻击者用无限新清单挤不掉
+// 启动期配置的清单。缓存解析语义与返回集合的内容不受上限影响。
+//
 // 清单含非法条目时 fail-closed（返回 nil，不信任任何代理头）+ 每份坏清单
 // 只告警一次（#224），不 panic；启动期要 error 用 [New] / [NewWithXRI]。
 func trustedProxySetFor(trustedProxies []string) *convert.TrustedProxySet {
@@ -319,18 +341,22 @@ func trustedProxySetFor(trustedProxies []string) *convert.TrustedProxySet {
 	}
 	entry := resolveProxySet(trustedProxies)
 	// 身份缓存有界：达到上限不再存（病态「每请求新切片」用法退化为内容
-	// 指纹路径，正确性不变）。
-	if k, ok := identityKeyOf(trustedProxies); ok && proxySetIdentitySize.Load() < proxySetCacheLimit {
-		if _, loaded := proxySetByIdentity.LoadOrStore(k, entry); !loaded {
-			proxySetIdentitySize.Add(1)
+	// 指纹路径，正确性不变）。槽位用 CAS 预留——并发未命中时「读计数 →
+	// 插入后 +1」会越过上限，预留保证硬上界。
+	if k, ok := identityKeyOf(trustedProxies); ok {
+		if _, hit := proxySetByIdentity.Load(k); !hit && reserveProxySetIdentity() {
+			if _, loaded := proxySetByIdentity.LoadOrStore(k, entry); loaded {
+				// 同身份条目已被并发收录：归还预留槽位，复用既有条目。
+				proxySetIdentitySize.Add(-1)
+			}
 		}
 	}
 	return entry.resolve()
 }
 
 // resolveProxySet 走内容指纹缓存解析清单：命中直接复用条目（零分配）；
-// 未命中严格解析一次并缓存（错误也缓存）。缓存达到上限后退化为逐请求解析
-// （正确性不变，只丢缓存收益）。
+// 未命中严格解析一次并缓存（错误也缓存）。条目表或桶表达到上限后不再收录
+// 新清单，退化为逐请求解析（正确性不变，只丢缓存收益）。
 func resolveProxySet(trustedProxies []string) *proxySetEntry {
 	h := proxyListHash(trustedProxies)
 	if b, ok := proxySetBuckets.Load(h); ok {
@@ -338,7 +364,16 @@ func resolveProxySet(trustedProxies []string) *proxySetEntry {
 			return e
 		}
 	}
-	bkt := getOrCreateProxySetBucket(h)
+	// 条目表已满：先于建桶拒绝（桶里不会入库条目，建了只是空桶占内存）。
+	// 条目数只增不减，无需回读；并发窗口内的竞态由插入前的双重检查兜底。
+	if proxySetCacheSize.Load() >= proxySetCacheLimit {
+		return newProxySetEntry(trustedProxies)
+	}
+	bkt, ok := getOrCreateProxySetBucket(h)
+	if !ok {
+		// 桶表已满：不创建新桶，逐请求解析（正确性不变，只丢缓存收益）。
+		return newProxySetEntry(trustedProxies)
+	}
 	bkt.mu.Lock()
 	// 双重检查：并发未命中时只插入一份条目。
 	for _, e := range bkt.entries {
@@ -348,15 +383,46 @@ func resolveProxySet(trustedProxies []string) *proxySetEntry {
 		}
 	}
 	// 条目数超限（全局或单桶）：不再缓存，逐请求解析（正确性不变）。
-	if proxySetCacheSize.Load() >= proxySetCacheLimit || len(bkt.entries) >= proxyBucketLimit {
+	// 全局槽位用 CAS 预留：单纯的「读计数 → 插入后 +1」在并发下会越过
+	// 上限（多个桶同时读到 limit-1），预留保证硬上界；预留后必然插入，
+	// 无需归还。
+	if len(bkt.entries) >= proxyBucketLimit || !reserveProxySetEntry() {
 		bkt.mu.Unlock()
 		return newProxySetEntry(trustedProxies)
 	}
 	e := newProxySetEntry(trustedProxies)
 	bkt.entries = append(bkt.entries, e)
-	proxySetCacheSize.Add(1)
 	bkt.mu.Unlock()
 	return e
+}
+
+// reserveProxySetEntry 原子预留一个内容缓存条目槽位；达到上限返回 false
+// （调用方退化为逐请求解析）。计数器只增不减，预留即消耗。
+func reserveProxySetEntry() bool {
+	for {
+		n := proxySetCacheSize.Load()
+		if n >= proxySetCacheLimit {
+			return false
+		}
+		if proxySetCacheSize.CompareAndSwap(n, n+1) {
+			return true
+		}
+	}
+}
+
+// reserveProxySetIdentity 原子预留一个身份缓存条目槽位；达到上限返回 false
+// （调用方跳过身份收录，内容指纹路径仍然生效）。预留后未真正插入时由
+// 调用方归还槽位。
+func reserveProxySetIdentity() bool {
+	for {
+		n := proxySetIdentitySize.Load()
+		if n >= proxySetCacheLimit {
+			return false
+		}
+		if proxySetIdentitySize.CompareAndSwap(n, n+1) {
+			return true
+		}
+	}
 }
 
 // newProxySetEntry 严格解析清单为条目（set 与 err 恰有一个非零）。
@@ -377,14 +443,33 @@ func lookupProxySetEntry(bkt *proxySetBucket, trustedProxies []string) *proxySet
 	return nil
 }
 
-// getOrCreateProxySetBucket 返回哈希对应的桶（不存在则创建空桶）。
-func getOrCreateProxySetBucket(h uint64) *proxySetBucket {
+// getOrCreateProxySetBucket 返回哈希对应的桶；不存在时在桶表上限内创建。
+// ok=false 表示桶表已达 proxyBucketTableLimit，调用方必须退化为逐请求解析
+// ——绝不创建不会持有条目的空桶（R10：空桶正是此前内存泄漏的形态）。
+func getOrCreateProxySetBucket(h uint64) (*proxySetBucket, bool) {
 	if b, ok := proxySetBuckets.Load(h); ok {
-		return b.(*proxySetBucket)
+		return b.(*proxySetBucket), true
+	}
+	// 先原子占一个槽位再插入：单纯的「读计数 → 创建」在并发下会越过上限
+	// （多个 goroutine 同时读到 limit-1 后各自建桶）。CAS 保证硬上界；
+	// 计数器语义 = 实际桶数 + 在途预留数，桶表满后走上面的快路径直接拒绝。
+	for {
+		n := proxySetBucketCount.Load()
+		if n >= proxyBucketTableLimit {
+			return nil, false
+		}
+		if proxySetBucketCount.CompareAndSwap(n, n+1) {
+			break
+		}
 	}
 	bkt := &proxySetBucket{}
-	actual, _ := proxySetBuckets.LoadOrStore(h, bkt)
-	return actual.(*proxySetBucket)
+	actual, loaded := proxySetBuckets.LoadOrStore(h, bkt)
+	if loaded {
+		// 同哈希的桶已被并发创建：归还预留槽位，复用既有桶。
+		proxySetBucketCount.Add(-1)
+		return actual.(*proxySetBucket), true
+	}
+	return bkt, true
 }
 
 // proxyListHash 计算清单内容的散列（maphash，进程内种子）：长度前缀消除
