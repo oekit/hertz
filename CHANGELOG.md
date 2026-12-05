@@ -1,3 +1,7 @@
+## [crudh/v0.1.2] — 2026-12-05
+
+- refactor(crudh): 兼容档页数算式收编 pagination.ComputePages 单源（2026-12-01 审计·数据族#7；#426）——向上取整语义与实现完全一致，行为不变；消除与 pkg 单源的重复实现。
+
 ## [v0.19.1] — 2026-12-04
 
 - refactor(registry): 直连 Registry 薄壳化——RegisterCore 下探收敛 nns 单源（#452，第七轮审计 Lane3 中#4；执行面 -15 行、选项零 breaking）+ health 收割骨架消费单源 healthz.Harvest + 哨兵/panic 习语统一（#458，Lane3 条目6）；随车 bootstrap 地板正式版 v0.9.1（伪版本回钉 #460）+ middleware v0.27.2 + pkg v0.69.0
