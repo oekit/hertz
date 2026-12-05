@@ -182,9 +182,23 @@ func TestGetClientIPWithDefaultProxies_RealRequest(t *testing.T) {
 // convert.ResolveClientIP，后者每次调用都把整份清单 ParseCIDR 一遍
 // （每请求热路径开销），且非法条目错误被吞掉（静默降级为「不信任任何代理头」）。
 
+// resetProxyCaches 把包级清单缓存恢复为冷启动形态（空表 + 计数归零）。
+// 缓存是进程级单例且只增不减（生产语义：启动期清单长期有效），但本包测试
+// 对「首次解析 / 每份坏清单首次告警 / 身份首次收录 / 达到上限」有冷启动
+// 断言——-count>1 时上一轮遗留的条目与已触发的 warnOnce 会让断言落空
+// （首轮绿、后续轮红）。测试串行执行（本包无 t.Parallel），重置期间没有
+// 并发调用；sync.Map.Clear 不复制已被使用的 Map。
+func resetProxyCaches() {
+	proxySetBuckets.Clear()
+	proxySetCacheSize.Store(0)
+	proxySetByIdentity.Clear()
+	proxySetIdentitySize.Store(0)
+}
+
 // warnCounter 是 warnBadProxyList 的测试替身：计数 + 换装/还原。
 func withWarnSpy(t *testing.T) *int {
 	t.Helper()
+	resetProxyCaches() // 坏清单条目按内容缓存 + warnOnce 挂在条目上：跨轮复用会让计数为 0
 	count := 0
 	orig := warnBadProxyList
 	warnBadProxyList = func(error) { count++ }
@@ -245,6 +259,7 @@ func TestGetClientIPWithXRI_InvalidEntryFailsClosed(t *testing.T) {
 // 传入（启动期配置的标准形态）走 O(1) 身份快路径——同一集合指针复用，且身份
 // 缓存已收录；内容一致但不同底层数组的清单退到内容指纹路径，结果一致。
 func TestTrustedProxySetFor_IdentityFastPath(t *testing.T) {
+	resetProxyCaches() // 上一轮的 CacheLimit 用例可能已把身份缓存填满（超限不再收录）
 	list := []string{"10.0.0.0/8", "192.168.0.0/16"}
 
 	first := trustedProxySetFor(list)
@@ -267,6 +282,7 @@ func TestTrustedProxySetFor_IdentityFastPath(t *testing.T) {
 // TestGetClientIPWithDefaultProxies_IdentityCached 回归 #237 附带项：默认清单
 // 是包内单一副本，逐请求调用稳定命中身份快路径（不再每请求拷贝一份清单）。
 func TestGetClientIPWithDefaultProxies_IdentityCached(t *testing.T) {
+	resetProxyCaches() // 缓存满额时身份收录会被跳过，冷启动才能钉住「首次收录」
 	c := app.NewContext(0)
 	for range 3 {
 		if got := GetClientIPWithDefaultProxies(c); got != "0.0.0.0" {
@@ -366,6 +382,7 @@ func TestGetClientIP_SemanticsAlignedWithWithSet(t *testing.T) {
 // TestTrustedProxySetFor_CachesByContent 同一份清单只解析一次；清单变更
 // （内容变化）即刻可见——缓存的键是清单内容，不是「第一次见到的清单」。
 func TestTrustedProxySetFor_CachesByContent(t *testing.T) {
+	resetProxyCaches() // 缓存满额时新条目不再入库，冷启动才能验证「解析一次 + 内容命中」
 	listA := []string{"10.0.0.0/8"}
 	listB := []string{"10.0.0.0/8", "0.0.0.0/32"} // 追加对端（0.0.0.0）网段
 
@@ -431,6 +448,9 @@ func TestTrustedProxySetFor_Concurrent(t *testing.T) {
 // TestTrustedProxySetFor_CacheLimit 缓存条目达到上限后退化为逐请求解析
 // （正确性不变），防御病态用法打爆内存。
 func TestTrustedProxySetFor_CacheLimit(t *testing.T) {
+	// 冷启动：每轮都必须真实走到「填满上限 → 后续条目不入库」路径；
+	// 不清空时 -count>1 的后续轮次计数已在上限，循环直接跳过、断言失去覆盖。
+	resetProxyCaches()
 	// 先把缓存填满（一条 entry 一个极小清单，解析成本可忽略）。
 	for i := 0; proxySetCacheSize.Load() < proxySetCacheLimit; i++ {
 		_ = trustedProxySetFor([]string{fmt.Sprintf("10.%d.%d.%d/32", (i>>16)&0xff, (i>>8)&0xff, i&0xff)})
