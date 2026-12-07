@@ -8,7 +8,7 @@ go 1.26.0
 // 依赖树，而生产构建图只有本包 1 个文件在用。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/pkg v0.71.0
+	github.com/oekit/pkg v0.72.0
 	github.com/vmihailenco/msgpack/v5 v5.4.1
 )
 
