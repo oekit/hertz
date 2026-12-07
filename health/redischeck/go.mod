@@ -33,7 +33,7 @@ require (
 	github.com/oekit/logx v0.15.0 // indirect
 	github.com/oekit/metrics v0.4.3 // indirect
 	github.com/oekit/middleware v0.29.0 // indirect
-	github.com/oekit/pkg v0.72.0 // indirect
+	github.com/oekit/pkg v0.73.0 // indirect
 	github.com/oekit/registry v0.11.3 // indirect
 	github.com/oekit/tracing v0.5.1 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
