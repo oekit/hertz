@@ -10,8 +10,8 @@ require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/gormx v0.16.2
 	github.com/oekit/hertz/validatorh v0.1.1
-	github.com/oekit/middleware v0.28.0
-	github.com/oekit/pkg v0.71.0
+	github.com/oekit/middleware v0.29.0
+	github.com/oekit/pkg v0.72.0
 )
 
 require gorm.io/gorm v1.31.2
@@ -38,7 +38,7 @@ require (
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/oekit/authx v0.17.1 // indirect
-	github.com/oekit/concurrency v0.43.2 // indirect
+	github.com/oekit/concurrency v0.44.0 // indirect
 	github.com/oekit/core v0.22.0 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.1 // indirect
 	github.com/oekit/logx v0.15.0 // indirect
