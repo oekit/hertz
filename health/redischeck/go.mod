@@ -28,12 +28,12 @@ require (
 	github.com/oekit/authx v0.17.1 // indirect
 	github.com/oekit/bootstrap v0.9.1 // indirect
 	github.com/oekit/concurrency v0.44.0 // indirect
-	github.com/oekit/core v0.22.0 // indirect
-	github.com/oekit/core/transport/hertzbridge v0.1.1 // indirect
+	github.com/oekit/core v0.23.0 // indirect
+	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
 	github.com/oekit/logx v0.15.0 // indirect
 	github.com/oekit/metrics v0.4.3 // indirect
 	github.com/oekit/middleware v0.29.0 // indirect
-	github.com/oekit/pkg v0.73.0 // indirect
+	github.com/oekit/pkg v0.74.0 // indirect
 	github.com/oekit/registry v0.11.3 // indirect
 	github.com/oekit/tracing v0.5.1 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
