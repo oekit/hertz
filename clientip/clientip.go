@@ -17,6 +17,7 @@
 // 改写会拿到旧集合，变更清单请构造新切片。更高要求的场景（清单在配置加载期
 // 可得）推荐 [New] / [NewWithXRI] 预构造 [Resolver]——构造期严格解析、非法
 // 清单返回 error，不经过请求路径。
+// 生命周期: Experimental
 package clientip
 
 import (

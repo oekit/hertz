@@ -53,4 +53,6 @@
 //     让解析器自带错误即出口，映射交 WithErrMapper）；
 //   - WithDeleteFoundPolicy / WithDeleteCascade：Delete 的 found 口径可配
 //     （missing→success / →not-found）+ 级联钩子（跨实体级联删除）。
+//
+// 生命周期: Experimental
 package crudh

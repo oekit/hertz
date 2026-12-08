@@ -1,0 +1,41 @@
+# render API 生命周期清单（嵌套模块，独立成册）
+#
+# 口径单源见 oekit/matrix-tools/docs/api-lifecycle-guide.md
+# （三档分级、breaking 定义、since 复算公式、嵌套模块边界与 symbols remove 纪律）。
+#
+# 本模块是 hertz 仓的**嵌套模块**（自带 go.mod / module
+# github.com/oekit/hertz/render / tag 线 render/vX.Y.Z）⇒ **独立模块**，独立
+# 发版、独立承诺面：清单住本模块根目录，门禁按本模块 go.mod 读 module 路径
+# （replacement 只允许指向本模块内的符号）。父模块（hertz 根）清单不登记本
+# 模块的包——v0.19.0 嵌套化把它从根 go.mod 摘出（msgpack 依赖随模块边界隔离）。
+#
+# 双面设计：本文件既是「声明面」（定级 + 理由），也是「可执行面」（matrix-tools
+# 门禁逐条校验清单 ↔ 包注释标记 ↔ 生产包集合三处一致，违反即红）。
+#
+# 分级判定规则（口径书第一节，全文见仓根 docs/api-compat.md）：
+#   breaking = 改已有导出符号的签名 / 改可观测语义 / 改默认值 / 删导出符号。
+#   - Experimental：可随时改、删、拆，不承诺任何兼容；升级风险自负。
+#   - Stable：同一 minor 线内只允许 additive；跨 minor 先降级 + 公告再改。
+#   - Deprecated：仍按 Stable 兼容，必须给 replacement 与移除期限。
+#
+# 定级依据（两把尺）：实测下游消费方 0 个仓 0 处 import（oekit 工作区除 hertz
+# 自身外逐仓扫 github.com/oekit/hertz/render 的 import，生产与 _test.go 均为 0；
+# 跨 org 两 org 全部仓亦 0）；协议面（JSON-RPC 2.0 / MessagePack / CSV）仍在
+# 按消费场景扩展（v0.12.2 CSV struct/指针展开语义补齐）。按「零消费/演进中」
+# 口径标 Experimental。
+#
+# since 依据（口径书第二节复算公式，版本线 render/vX.Y.Z）：本模块自
+# render/v0.1.0（随根 v0.19.0 train，2026-12-02）嵌套化首发，代码自根模块子包
+# 原样迁入（import 路径全不变零 breaking）；自有版本线内零已公告 breaking
+# （v0.1.1/v0.1.2 均为补版本节 + 地板追平的 chore）⇒ since 记 v0.1.0。
+
+version: 1
+
+packages:
+  - pkg: .
+    level: Experimental
+    since: v0.1.0
+    reason: 业务特定 hertz Render 接口实现（JSONRPC / NewMsgPack / NewCSVFromAny 族，补官方 hertz-contrib 未内置的 JSON-RPC 2.0、MessagePack、CSV 三协议）。实测下游 0 个仓 0 处 import（工作区 + 跨 org 双扫描）。自有版本线内零 breaking；v0.12.2（嵌套化前根线）CSV 注释与 struct/指针展开语义补齐为修复面。零消费 ⇒ Experimental。
+
+# 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
+symbols:

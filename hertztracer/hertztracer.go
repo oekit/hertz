@@ -43,6 +43,7 @@
 //
 // 转换路径: Opentracing → OTel 可用 opentelemetry-go-contrib
 // Opentracing Shim;反过来也可。本包只做 hertz 端,业务自行选。
+// 生命周期: Experimental
 package hertztracer
 
 import (

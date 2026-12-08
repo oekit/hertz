@@ -1,0 +1,116 @@
+# hertz API 生命周期清单（根模块）
+#
+# 口径单源见 oekit/matrix-tools/docs/api-lifecycle-guide.md
+# （三档分级、breaking 定义、since 复算公式、嵌套模块边界与 symbols remove 纪律）。
+#
+# 双面设计（与 pkg / registry / logx / data 等仓的 api-lifecycle.yaml 同源范式，
+# 但**独立成册**）：本文件既是「声明面」（每个生产包的稳定性分级 + 定级理由，
+# 供消费方与 AI 对齐），也是「可执行面」（由 matrix-tools 的门禁脚本逐条校验，
+# 违反即红）：
+#   1. 清单里登记的每个包，其 package doc 的「// 生命周期: <级别>」标记必须与
+#      本清单 level 一致——「文档里写了但代码里没改」的漂移在门禁处变红；
+#   2. 清单必须覆盖**全部生产包**（新增包不登记 = 门禁报「未登记」）；
+#   3. Deprecated 条目必须给 replacement（完整符号路径），且该符号必须真实存在。
+#
+# 为什么清单住本仓、门禁住 matrix-tools：判定逻辑放治理仓（matrix-tools），
+# 本仓只留声明面（清单 + 包注释标记 + docs/api-compat.md），消费方依赖图不受
+# 影响。与 pkg / registry 同一套范式：「判据脚本住在治理仓，本仓只有产物」。
+#
+# 分级判定规则（口径书第一节，全文见 docs/api-compat.md）：
+#
+#   breaking = 改已有导出符号的签名 / 改可观测语义 / 改默认值 / 删导出符号。
+#   - Experimental：可随时改、删、拆，不承诺任何兼容；升级风险自负。
+#   - Stable：**同一 minor 线内**只允许 additive（新增导出符号、新增方法且给
+#     零值默认实现、新增错误值）；跨 minor 需要破坏性变更时，先走降级流程
+#     （降为 Experimental + 公告）再改——**降级是承诺的兑现方式**，不是违约。
+#   - Deprecated：本身仍按 Stable 兼容，但必须给替代符号与迁移路径；
+#     删除只发生在 minor 版本边界，且 CHANGELOG 必须带 BREAKING 段。
+#
+# 为什么本仓（根 + 6 嵌套共 18 个生产包）波全量 Experimental（两把尺，口径书
+# 第一节：定级核「实测下游生产消费方计数 + 历史 breaking 与判据成熟度」，生产
+# 消费方为零的包默认标 Experimental）：
+#
+#   实测消费面（可复算）：oekit 工作区（矩阵各仓公共父目录下除 hertz 自身外的
+#   全部 git 仓）逐仓扫 HEAD 源码里 github.com/oekit/hertz 及其子包的 import，
+#   生产 0 个仓 / 0 处 import，_test.go 亦 0 处（唯一命中的 oekit/matrix.go 是
+#   BOM 版本表的元数据字符串、不算 import；tracing/doc.go、bootstrap/healthz、
+#   gormx/crud/doc.go 等命中均为注释）；跨 org 消费者清单
+#   （matrix-tools/scripts/cross_org_consumers.json 收录的 oagentkit /
+#   yi-nology 两 org 全部仓）逐仓扫亦 0 个仓。框架集成仓的真实消费方是工作区
+#   外的业务服务，矩阵内自用（根包 ↔ 子包互调、nns/tests 测试模块）不计外部
+#   下游 ⇒ 按「零消费一律 Experimental」「已上架待取货」口径全量标
+#   Experimental；有下游接手或接口面冻结时再逐包评估转 Stable（转级时 since
+#   按「新级别生效的发布版本」重算，清单 + 包注释 + docs/api-compat.md 三处
+#   同 PR 同步）。
+#
+# 字段口径：
+#   - pkg：包路径（相对模块根；根包写作 "."）。
+#   - level：三档级别之一，必须与该包 package doc 的「// 生命周期: <级别>」一致。
+#   - since：**当前级别承诺的起点**。本清单为首发清单且全量 Experimental
+#     （不承诺兼容，breaking 不重置承诺起点），故逐包取「该包首次落地的已发布
+#     版本」：git log --diff-filter=A -- <包目录> 取首提交，git tag --contains
+#     过滤顶层 vX.Y.Z 取首现 tag（复算命令见口径书第二节；本仓 git 历史始于
+#     v0.5.1 init 提交，更早的 ekit 时代历史不在本仓版本线内）。
+#   - reason：定级理由，每条必填——定级是一份承诺，没有理由的承诺无从复核。
+#
+# ★ 嵌套模块 crudh / health/redischeck / hertzotel / hertztracer / render /
+#   validatorh **不在本清单里**：它们各有自己的 go.mod、module 路径与
+#   <rel>/vX.Y.Z tag 线 ⇒ **独立模块**，各自独立成册（各自目录下有一份
+#   api-lifecycle.yaml），CI 对 7 个模块各跑一次门禁。nns/tests 是测试专用
+#   模块（不对外 go get，tracing/tests 先例；生产 .go 文件为零），不建清单。
+
+version: 1
+
+packages:
+  # ── 全量 Experimental（12 包）：零实测下游，不承诺兼容 ──
+  - pkg: .
+    level: Experimental
+    since: v0.5.1
+    reason: 根包 = Hertz 运行时集成入口（RunServer 生命周期编排 / hlog→logx 日志桥 / hooks）。实测下游 0 个仓 0 处 import（工作区 + 跨 org 双扫描）。导出面自 v0.5.1 落地无已公告 breaking：v0.6.0 RunServer 变参扩展（WithOnReady/WithReadyProbeTimeout）为 additive，v0.19.1 编排收编 bootstrap.RunServerCore 单源时公开 Option 面签名零变化；两次 refactor!（v0.15.0/v0.19.0）都在模块图面（六子包拆嵌套），根包自身导出符号未动。零消费 ⇒ Experimental。
+  - pkg: adaptor
+    level: Experimental
+    since: v0.5.1
+    reason: net/http 生态接入 Hertz 的适配层（HertzHandler / MockConn / PerformRequest / NativeStatic 族）。实测下游 0 个仓 0 处 import。导出面自 v0.5.1 只增不改：v0.6.0 MockConn/PerformRequest/NativeStaticFSHandler、v0.10.0 NativeStaticSPAHandler 均 additive；v0.10.8 剥挂载前缀补段边界校验属向文档语义收敛的修复。零消费 ⇒ Experimental。
+  - pkg: chainmw
+    level: Experimental
+    since: v0.6.0
+    reason: core/chain 中间件栈接入 Hertz（Wrap / FromHertz）。实测下游 0 个仓 0 处 import。v0.6.0 立包；v0.12.2 Wrap 尊重 c.Abort()、v0.14.0 godoc 补超时警示均为修复/文档面，无已公告 breaking。零消费 ⇒ Experimental。
+  - pkg: clientip
+    level: Experimental
+    since: v0.8.4
+    reason: Hertz 请求到 pkg/convert 客户端 IP 解析原语的适配（GetClientIP 族 + Resolver 预构造）。实测下游 0 个仓 0 处 import。v0.8.4 立包；v0.8.5 曾公告 BREAKING（默认不采信 X-Real-IP，迁移口 GetClientIPWithXRI/GetClientIPWithSet）——发生在本清单首发之前，且 Experimental 不承诺兼容，since 仍记落地版 v0.8.4；此后 v0.11.0/v0.11.6/v0.12.3 均为 additive 或修复。零消费 ⇒ Experimental。
+  - pkg: governance
+    level: Experimental
+    since: v0.5.1
+    reason: gov.Store 消费成 Hertz 治理中间件（包名 govhertz：NewLimiterMiddleware / NewTimeoutMiddleware）。实测下游 0 个仓 0 处 import。历史已公告行为变更两处（均在清单首发前）：v0.9.0 策略键由原始路径改路由模板、v0.14.0 限流拒绝由空体 429 改 mw.ErrorResp 信封 + Retry-After——Experimental 不承诺兼容；v0.12.2 构造期 nil Store fail-fast 与 nns/registry/metrics 口径统一。零消费 ⇒ Experimental。
+  - pkg: health
+    level: Experimental
+    since: v0.5.1
+    reason: 健康检查端点（/ping、/health、/buildVersion + DB checker，信封三态）。实测下游 0 个仓 0 处 import。v0.8.0 公告 BREAKING（CheckResult.Status 由 string 改 health.Status，清单首发前）；此后 v0.10.8 逐 checker 超时标签判定、v0.18.1 超时收割（WithTimeoutCause 权威归因）均为行为收敛修复，Redis checker 已拆子包 redischeck。零消费 ⇒ Experimental。
+  - pkg: metrics
+    level: Experimental
+    since: v0.5.1
+    reason: Prometheus /metrics 端点（gzip/OpenMetrics 协商透传、WithExtraGatherers）。实测下游 0 个仓 0 处 import。v0.9.0 MetricsHandlerFor 按 Gatherer 缓存并删空实现 Flush()（修复面）；v0.12.3 WithExtraGatherers additive、外部 Registry 不再黑洞。零消费 ⇒ Experimental。
+  - pkg: nns
+    level: Experimental
+    since: v0.5.1
+    reason: NNS 服务发现到 Hertz 的适配（NewRegistry / NewResolver / InstanceWatcher）。实测下游 0 个仓 0 处 import（同仓 nns/tests 为测试专用模块自用，不计外部下游）。历史变更均在清单首发前：v0.9.0 NewRegistry 返回类型改 *Registry（仍实现 hregistry.Registry）、v0.17.0 registry 胶水下沉 nns 单源（选项/缺省/预算逐字保持）；v0.13.0 WithRegisterTimeout 等 additive。零消费 ⇒ Experimental。
+  - pkg: registry
+    level: Experimental
+    since: v0.5.1
+    reason: ekit registry 抽象到 Hertz 的适配（NewRegistry / NewResolver / InstancesToHertz）。实测下游 0 个仓 0 处 import。v0.11.5 nil Registrar 构造期 fail-fast、v0.12.7 探活/预算收编 sdbridge 与 instancewatcher 单源（行为与导出面不变）、v0.13.0 With* 选项 additive、v0.19.1 直连 Registry 薄壳化签名零变化。零消费 ⇒ Experimental。
+  - pkg: sse
+    level: Experimental
+    since: v0.5.1
+    reason: SSE 流式推送（官方 protocol/sse 的并发安全封装，pkg/sse 单源薄壳）。实测下游 0 个仓 0 处 import。v0.16.0 公告 BREAKING（ResponderOption 收编为 pkgsse.ResponderOption 别名，模块图面，清单首发前）；v0.12.4 游标/回放内核改消费 pkg 单源，去重/非法游标 400/慢消费者断流语义与 net/http 侧一致。零消费 ⇒ Experimental。
+  - pkg: transportx
+    level: Experimental
+    since: v0.6.0
+    reason: Hertz RequestContext 到 core/transport 的适配（NewServerTransport / NewServerContext，hertzbridge 单源薄委托）。实测下游 0 个仓 0 处 import。v0.6.0 立包；v0.10.6 Values 键匹配改 EqualFold（与 Get 同口径的契约收敛）、v0.11.5 退化单源薄委托（导出面等价）。零消费 ⇒ Experimental。
+  - pkg: versionh
+    level: Experimental
+    since: v0.5.1
+    reason: 构建版本 HTTP 端点（Handler / BuildVersionResp，/buildVersion）。实测下游 0 个仓 0 处 import。v0.9.0 改用 mw.Response 统一信封时对外 JSON 逐字不变（键序/message/trace_id 来源不变）。零消费 ⇒ Experimental。
+
+# 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
+symbols:

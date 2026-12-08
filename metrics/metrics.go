@@ -15,6 +15,8 @@
 //	// 或
 //	r.GET("/metrics", metrics.MetricsHandler(
 //	    metrics.WithExtraGatherers(prometheus.DefaultGatherer)))
+//
+// 生命周期: Experimental
 package metrics
 
 import (

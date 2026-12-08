@@ -2,6 +2,7 @@
 //
 // 从 version 包拆分，避免 version 包直接依赖 Hertz。
 // version 包只提供构建元数据（Metadata/Version 等），本包提供 HTTP 端点。
+// 生命周期: Experimental
 package versionh
 
 import (

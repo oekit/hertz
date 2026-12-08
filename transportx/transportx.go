@@ -7,6 +7,7 @@
 // （core PR #145 下沉，middleware/transporter.go 同构三胞胎随单源收敛），
 // 本包退化为薄转发——仓内不再持有 requestHeader/replyHeader 同构副本，
 // #163 的 EqualFold 键匹配口径、replyHeader.Add 的追加语义随单源固化。
+// 生命周期: Experimental
 package transportx
 
 import (

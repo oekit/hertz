@@ -13,6 +13,7 @@
 // 官方 JSON/XML/HTML Render 在 hertz-contrib,hertz-render 子包内置;本包
 // 补全业务特定协议(JSON-RPC 2.0 / MessagePack / CSV),ekit 仓库 0 业务
 // 假设(纯类型 + 编码)。
+// 生命周期: Experimental
 package render
 
 import (

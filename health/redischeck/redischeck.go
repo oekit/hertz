@@ -15,6 +15,8 @@
 //	    redischeck.NamedRedisChecker("redis", redisClient),
 //	    redischeck.RedisChecker(redisClient), // 默认名称 "redis"
 //	))
+//
+// 生命周期: Experimental
 package redischeck
 
 import (

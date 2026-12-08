@@ -77,6 +77,7 @@
 // 非 HTTP / 不想引入 hertz 依赖的进程级健康检查用 bootstrap/healthz。
 // 两包的语义对齐（healthz 侧三态/降级支持的演进）以 bootstrap 仓文档为准，
 // 本节仅钉住上表所列的既有差异。
+// 生命周期: Experimental
 package health
 
 import (
