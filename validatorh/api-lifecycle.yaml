@@ -1,0 +1,42 @@
+# validatorh API 生命周期清单（嵌套模块，独立成册）
+#
+# 口径单源见 oekit/matrix-tools/docs/api-lifecycle-guide.md
+# （三档分级、breaking 定义、since 复算公式、嵌套模块边界与 symbols remove 纪律）。
+#
+# 本模块是 hertz 仓的**嵌套模块**（自带 go.mod / module
+# github.com/oekit/hertz/validatorh / tag 线 validatorh/vX.Y.Z）⇒ **独立模块**，
+# 独立发版、独立承诺面：清单住本模块根目录，门禁按本模块 go.mod 读 module
+# 路径（replacement 只允许指向本模块内的符号）。父模块（hertz 根）清单不登记
+# 本模块的包——v0.15.0 嵌套化把它从根 go.mod 摘出（authx 验证器依赖随模块
+# 边界隔离）。
+#
+# 双面设计：本文件既是「声明面」（定级 + 理由），也是「可执行面」（matrix-tools
+# 门禁逐条校验清单 ↔ 包注释标记 ↔ 生产包集合三处一致，违反即红）。
+#
+# 分级判定规则（口径书第一节，全文见仓根 docs/api-compat.md）：
+#   breaking = 改已有导出符号的签名 / 改可观测语义 / 改默认值 / 删导出符号。
+#   - Experimental：可随时改、删、拆，不承诺任何兼容；升级风险自负。
+#   - Stable：同一 minor 线内只允许 additive；跨 minor 先降级 + 公告再改。
+#   - Deprecated：仍按 Stable 兼容，必须给 replacement 与移除期限。
+#
+# 定级依据（两把尺）：实测下游消费方 0 个仓 0 处 import（oekit 工作区除 hertz
+# 自身外逐仓扫 github.com/oekit/hertz/validatorh 的 import，生产与 _test.go
+# 均为 0；跨 org 两 org 全部仓亦 0——v0.15.0 嵌套化时 CHANGELOG 即记「全矩阵
+# 零仓 import 三子包」）；按「生产消费方为零的包默认 Experimental」口径标
+# Experimental，有下游接手时再评估转 Stable。
+#
+# since 依据（口径书第二节复算公式，版本线 validatorh/vX.Y.Z）：本模块自
+# validatorh/v0.1.0（随根 v0.15.0 train，2026-11-29）嵌套化首发，代码自根模块
+# 子包原样迁入（import 路径不变）；自有版本线内零已公告 breaking（v0.1.1 为
+# 纯地板连带）⇒ since 记 v0.1.0。
+
+version: 1
+
+packages:
+  - pkg: .
+    level: Experimental
+    since: v0.1.0
+    reason: 基于 Hertz 的请求参数绑定与验证（BindAndValidate / WithValidator，底层验证单源 authx/validator，分页规范化走 pkg/pagination）。实测下游 0 个仓 0 处 import（工作区 + 跨 org 双扫描；同仓 crudh 的仓内自用不计外部下游）。自有版本线内零 breaking（v0.1.1 纯地板连带）。零消费 ⇒ Experimental。
+
+# 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
+symbols:

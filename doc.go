@@ -76,4 +76,5 @@
 // Hertz 使用中间件链（h.Use）而非 Suite 模式，因此不提供 ClientSuite/ServerSuite。
 // 治理配置热更新（retry/rpc_timeout/circuit_breaker/limiter）是 Kitex RPC 框架级概念，
 // Hertz 的对应能力由 mw.RateLimitMiddleware 等静态中间件覆盖，无需动态治理。
+// 生命周期: Experimental
 package hertz

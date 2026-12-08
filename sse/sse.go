@@ -46,6 +46,8 @@
 //	})
 //	h.GET("/stream", resp.Serve)
 //	// 事件落库成功后广播实时面：hub.Emit(pkgsse.Event{ID: next, Data: json})
+//
+// 生命周期: Experimental
 package sse
 
 import (

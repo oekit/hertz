@@ -43,6 +43,8 @@
 //   - https://www.cloudwego.io/zh/docs/hertz/tutorials/basic-feature/observability/
 //   - https://github.com/hertz-contrib/obs-opentelemetry
 //   - https://github.com/cloudwego/hertz#extensions
+//
+// 生命周期: Experimental
 package hertzotel
 
 import (

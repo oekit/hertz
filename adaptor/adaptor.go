@@ -9,6 +9,7 @@
 //   - 允许在 hertz 用 http.FileServer / embed.FS / gorilla/websocket
 //
 // 设计:ekit 包装 4 个最常见场景,1 行挂载。
+// 生命周期: Experimental
 package adaptor
 
 import (

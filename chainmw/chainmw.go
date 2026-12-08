@@ -12,6 +12,8 @@
 //	}, func(ctx context.Context, c *app.RequestContext) {
 //	    c.String(200, "ok")
 //	}))
+//
+// 生命周期: Experimental
 package chainmw
 
 import (

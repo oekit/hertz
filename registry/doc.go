@@ -20,4 +20,6 @@
 //	disc, _ := nacosimpl.NewDiscoverer(namingCli)
 //	cli, _ := client.NewClient()
 //	cli.Use(sd.Discovery(hertz.NewResolver(disc)))
+//
+// 生命周期: Experimental
 package registry

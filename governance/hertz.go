@@ -8,6 +8,8 @@
 //	// Nacos 监听回调里:cfg, _ := gov.Parse(data); store.Update(cfg)
 //	h.Use(govhertz.NewLimiterMiddleware(store))  // 超限 429
 //	h.Use(govhertz.NewTimeoutMiddleware(store))  // 注入 per-request deadline
+//
+// 生命周期: Experimental
 package govhertz
 
 import (
