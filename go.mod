@@ -6,13 +6,13 @@ require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/bootstrap v0.9.1
 	github.com/oekit/concurrency v0.44.0
-	github.com/oekit/core v0.22.0
-	github.com/oekit/core/transport/hertzbridge v0.1.1
+	github.com/oekit/core v0.23.0
+	github.com/oekit/core/transport/hertzbridge v0.1.2
 	github.com/oekit/logx v0.15.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/middleware v0.29.0
 	github.com/oekit/nns v0.14.1
-	github.com/oekit/pkg v0.73.0
+	github.com/oekit/pkg v0.74.0
 	github.com/oekit/registry v0.11.3
 	github.com/oekit/tracing v0.5.1
 	github.com/prometheus/client_golang v1.25.0
