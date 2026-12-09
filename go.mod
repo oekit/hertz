@@ -5,16 +5,16 @@ go 1.26.0
 require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/bootstrap v0.9.1
-	github.com/oekit/concurrency v0.44.1
+	github.com/oekit/concurrency v0.45.0
 	github.com/oekit/core v0.23.0
 	github.com/oekit/core/transport/hertzbridge v0.1.2
 	github.com/oekit/logx v0.15.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/middleware v0.30.0
 	github.com/oekit/nns v0.14.1
-	github.com/oekit/pkg v0.74.1
+	github.com/oekit/pkg v0.76.0
 	github.com/oekit/registry v0.11.4
-	github.com/oekit/tracing v0.5.1
+	github.com/oekit/tracing v0.6.0
 	github.com/prometheus/client_golang v1.25.0
 	google.golang.org/genproto v0.0.0-20261026165753-2ffab32bce7e
 )
