@@ -1,3 +1,31 @@
+## [v0.19.3] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 6 个发布嵌套模块接入 API 生命周期清单与门禁（18 包，--check-compat-doc）（#485）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）; build: 嵌套父模块地板对齐（#483/#484）
+
+## [crudh/v0.1.3] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 6 个发布嵌套模块接入 API 生命周期清单与门禁（18 包，--check-compat-doc）（#485）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）; build: 嵌套父模块地板对齐（#483/#484）
+
+## [validatorh/v0.1.2] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 6 个发布嵌套模块接入 API 生命周期清单与门禁（18 包，--check-compat-doc）（#485）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）; build: 嵌套父模块地板对齐（#483/#484）
+
+## [health/redischeck/v0.1.2] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 6 个发布嵌套模块接入 API 生命周期清单与门禁（18 包，--check-compat-doc）（#485）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）; build: 嵌套父模块地板对齐（#483/#484）
+
+## [hertztracer/v0.1.3] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 6 个发布嵌套模块接入 API 生命周期清单与门禁（18 包，--check-compat-doc）（#485）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）; build: 嵌套父模块地板对齐（#483/#484）
+
+## [hertzotel/v0.1.3] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 6 个发布嵌套模块接入 API 生命周期清单与门禁（18 包，--check-compat-doc）（#485）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）; build: 嵌套父模块地板对齐（#483/#484）
+
+## [render/v0.1.3] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 6 个发布嵌套模块接入 API 生命周期清单与门禁（18 包，--check-compat-doc）（#485）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）; build: 嵌套父模块地板对齐（#483/#484）
+
 ## [v0.19.2] — 2026-12-06
 
 - fix(clientip): 内容哈希桶表加硬上界——修复解析态清单 miss 无条件建桶的无界增长（修复前 2000 份不同清单留 977 空桶）；拒绝插入不淘汰（已缓存配置不被流量挤出，超限清单逐请求现算，结果语义不变）；建桶与条目槽位改 CAS 预留（并发下两类计数均硬上界）；补 2000 清单上限回归与 16×200 并发压测。
