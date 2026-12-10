@@ -35,7 +35,7 @@ require (
 	github.com/oekit/middleware v0.30.1 // indirect
 	github.com/oekit/pkg v0.76.0 // indirect
 	github.com/oekit/registry v0.11.5 // indirect
-	github.com/oekit/tracing v0.6.1 // indirect
+	github.com/oekit/tracing v0.7.0 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.72.0 // indirect
