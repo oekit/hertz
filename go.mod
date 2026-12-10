@@ -4,24 +4,24 @@ go 1.26.0
 
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/bootstrap v0.9.1
+	github.com/oekit/bootstrap v0.9.2
 	github.com/oekit/concurrency v0.45.0
-	github.com/oekit/core v0.23.0
+	github.com/oekit/core v0.23.1
 	github.com/oekit/core/transport/hertzbridge v0.1.2
-	github.com/oekit/logx v0.15.0
-	github.com/oekit/metrics v0.4.3
-	github.com/oekit/middleware v0.30.0
-	github.com/oekit/nns v0.14.1
+	github.com/oekit/logx v0.15.1
+	github.com/oekit/metrics v0.4.4
+	github.com/oekit/middleware v0.30.1
+	github.com/oekit/nns v0.14.2
 	github.com/oekit/pkg v0.76.0
-	github.com/oekit/registry v0.11.4
-	github.com/oekit/tracing v0.6.0
+	github.com/oekit/registry v0.11.5
+	github.com/oekit/tracing v0.6.1
 	github.com/prometheus/client_golang v1.25.0
 	google.golang.org/genproto v0.0.0-20261026165753-2ffab32bce7e
 )
 
 require (
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
-	github.com/oekit/authx v0.17.1 // indirect
+	github.com/oekit/authx v0.17.2 // indirect
 )
 
 require (
@@ -45,8 +45,8 @@ require (
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.2.0 // indirect
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
-	go.opentelemetry.io/otel v1.47.0 // indirect
-	go.opentelemetry.io/otel/trace v1.47.0 // indirect
+	go.opentelemetry.io/otel v1.48.0 // indirect
+	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	golang.org/x/arch v0.14.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
