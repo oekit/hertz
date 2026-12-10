@@ -9,7 +9,7 @@ go 1.26.0
 require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/hertz-contrib/obs-opentelemetry/tracing v0.4.1
-	github.com/oekit/logx v0.15.0
+	github.com/oekit/logx v0.15.1
 )
 
 require (
