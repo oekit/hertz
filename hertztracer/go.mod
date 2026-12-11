@@ -9,7 +9,7 @@ go 1.26.0
 require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/hertz-contrib/tracer v0.0.0-20230215022931-b246a2eb0173
-	github.com/oekit/pkg v0.76.0
+	github.com/oekit/pkg v0.79.0
 	github.com/opentracing/opentracing-go v1.2.0
 )
 
