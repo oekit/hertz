@@ -8,10 +8,10 @@ go 1.26.0
 // 下游按 require 版本解析（与 logx/hlog 先例同款：replace 不随发布生效）。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/gormx v0.17.1
+	github.com/oekit/gormx v0.18.0
 	github.com/oekit/hertz/validatorh v0.1.2
 	github.com/oekit/middleware v0.31.0
-	github.com/oekit/pkg v0.83.0
+	github.com/oekit/pkg v0.84.0
 )
 
 require gorm.io/gorm v1.31.2
@@ -37,7 +37,7 @@ require (
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/authx v0.19.1 // indirect
+	github.com/oekit/authx v0.20.0 // indirect
 	github.com/oekit/concurrency v0.51.0 // indirect
 	github.com/oekit/core v0.23.1 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
