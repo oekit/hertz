@@ -10,7 +10,7 @@ require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/gormx v0.19.0
 	github.com/oekit/hertz/validatorh v0.1.2
-	github.com/oekit/middleware v0.31.0
+	github.com/oekit/middleware v0.32.0
 	github.com/oekit/pkg v0.85.0
 )
 
