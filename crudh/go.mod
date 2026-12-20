@@ -11,7 +11,7 @@ require (
 	github.com/oekit/gormx v0.18.0
 	github.com/oekit/hertz/validatorh v0.1.2
 	github.com/oekit/middleware v0.31.0
-	github.com/oekit/pkg v0.84.0
+	github.com/oekit/pkg v0.85.0
 )
 
 require gorm.io/gorm v1.31.2
