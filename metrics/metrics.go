@@ -5,16 +5,17 @@
 //	metrics.Init("my-service")
 //	r.GET("/metrics", hmetrics.MetricsHandler())
 //
-// ⚠️ 便捷入口默认只暴露 oekit metrics.Registry；注册在
-// prometheus.DefaultRegisterer 上的 collector（promauto、第三方库自注册的
-// collector）默认不在抓取面上，也不会报错——只是在 /metrics 上静默缺席
-// （#298）。需要一并暴露时显式接入外部 Gatherer：
+// 便捷入口缺省抓取面 = oekit metrics.Registry ∪ prometheus.DefaultGatherer
+// （#298/#515）：promauto 声明的 counter、第三方库自注册的 collector 不再
+// 静默缺席。同名 metric family（go_*/process_*：metrics.Init 与 client_golang
+// 默认 registry 各注册一份，内容等价）按「主 Gatherer 优先」去重，缺省路径
+// 静默去重不告警（结构性合并，非配置错误）；显式接入更多外部 Gatherer 时：
 //
 //	metrics.InitAndRegister("my-service", r,
-//	    metrics.WithExtraGatherers(prometheus.DefaultGatherer))
+//	    metrics.WithExtraGatherers(myRegistry))
 //	// 或
 //	r.GET("/metrics", metrics.MetricsHandler(
-//	    metrics.WithExtraGatherers(prometheus.DefaultGatherer)))
+//	    metrics.WithExtraGatherers(myRegistry)))
 //
 // 生命周期: Experimental
 package metrics
@@ -47,12 +48,16 @@ type handlerConfig struct {
 	extraGatherers []prometheus.Gatherer
 }
 
-// WithExtraGatherers 让便捷入口在 oekit metrics.Registry 之外额外聚合给定
-// Gatherer——典型用法是 prometheus.DefaultGatherer（promauto / 第三方库的
-// 默认注册面）：
+// WithExtraGatherers 让便捷入口在缺省抓取面（metrics.Registry ∪
+// prometheus.DefaultGatherer）之外额外聚合给定 Gatherer——自定义 registry
+// 或第三方 Gatherer：
 //
 //	metrics.InitAndRegister("svc", h,
-//	    metrics.WithExtraGatherers(prometheus.DefaultGatherer))
+//	    metrics.WithExtraGatherers(myRegistry))
+//
+// #515 起缺省路径已聚合 prometheus.DefaultGatherer，再显式传入它属冗余
+// （抓取面不变，但 go_*/process_* 同名会各告警一次——显式接线告警语义见
+// unionGatherer）。
 //
 // 聚合语义（#298）：metrics.Registry 优先；额外 Gatherer 中与已出现 metric
 // family **同名**的 family 整族跳过，并经 logx 每个名字告警一次。两个
@@ -80,19 +85,28 @@ func WithExtraGatherers(gatherers ...prometheus.Gatherer) HandlerOption {
 // 它使用全局 metrics.Registry（由 metrics.Init 注册的 Go/Process/BuildInfo 指标），
 // 并将 Hertz RequestContext 适配为标准 http.ResponseWriter。
 //
-// ⚠️ 默认抓取面**只有** metrics.Registry：注册到
-// prometheus.DefaultRegisterer 的 collector（promauto 声明的 counter、
-// 第三方库自注册的 collector）在 /metrics 上静默不可见（#298）。需要合并
-// 时用 WithExtraGatherers：
+// 缺省抓取面 = metrics.Registry ∪ prometheus.DefaultGatherer（#515，#298
+// 后半程）：注册到 prometheus.DefaultRegisterer 的 collector（promauto
+// 声明的 counter、第三方库自注册的 collector）随缺省路径一并可见，不再
+// 静默缺席。同名 family（go_*/process_*：metrics.Init 与 client_golang
+// 默认 registry 各注册一份，内容等价）按主 Gatherer 优先整族去重，缺省
+// 路径静默去重不告警。需要接入更多外部 Gatherer 时用 WithExtraGatherers：
 //
-//	MetricsHandler(WithExtraGatherers(prometheus.DefaultGatherer))
+//	MetricsHandler(WithExtraGatherers(myRegistry))
 func MetricsHandler(opts ...HandlerOption) app.HandlerFunc {
 	cfg := handlerConfig{}
 	for _, opt := range opts {
 		opt(&cfg)
 	}
 	if len(cfg.extraGatherers) == 0 {
-		return MetricsHandlerFor(metrics.Registry)
+		// 缺省聚合：DefaultGatherer 上自注册的 collector（promauto/第三方库）
+		// 不再缺席。go_*/process_* 同名是两边既定注册面的结构性重叠（内容
+		// 等价），quiet 去重——告警只留给显式 WithExtraGatherers 路径。
+		return MetricsHandlerFor(&unionGatherer{
+			primary: metrics.Registry,
+			extras:  []prometheus.Gatherer{prometheus.DefaultGatherer},
+			quiet:   true,
+		})
 	}
 	return MetricsHandlerFor(&unionGatherer{primary: metrics.Registry, extras: cfg.extraGatherers})
 }
@@ -138,6 +152,12 @@ func MetricsHandlerFor(gatherer prometheus.Gatherer) app.HandlerFunc {
 type unionGatherer struct {
 	primary prometheus.Gatherer
 	extras  []prometheus.Gatherer
+	// quiet 抑制同名 family 告警：缺省聚合（metrics.Registry ∪
+	// prometheus.DefaultGatherer，#515）的 go_*/process_* 同名是两边既定
+	// 注册面的结构性重叠（内容等价），不是配置错误，不该教用户「移除重复
+	// 注册」；显式 WithExtraGatherers 路径保持告警（额外 Gatherer 是调用方
+	// 显式接线，同名重复值得一句提醒）。
+	quiet bool
 	// warned 记录已告警过的同名 family（每个名字只告警一次：抓取高频，
 	// 不能每次请求刷日志）。
 	warned sync.Map // string → struct{}
@@ -173,8 +193,11 @@ func (g *unionGatherer) Gather() ([]*dto.MetricFamily, error) {
 	return out, errs.MaybeUnwrap()
 }
 
-// warnDuplicate 对每个同名 family 只告警一次。
+// warnDuplicate 对每个同名 family 只告警一次（quiet 路径静默跳过）。
 func (g *unionGatherer) warnDuplicate(name string) {
+	if g.quiet {
+		return
+	}
 	if _, loaded := g.warned.LoadOrStore(name, struct{}{}); !loaded {
 		warnDuplicateMetricFamily(name)
 	}
@@ -227,10 +250,11 @@ func promHandlerFor(gatherer prometheus.Gatherer) http.Handler {
 // InitAndRegister 初始化 Prometheus 指标并注册 /metrics 端点。
 // 等价于 metrics.Init(serviceName) + h.GET("/metrics", MetricsHandler(opts...))。
 //
-// 默认抓取面只含 metrics.Registry；promauto / 第三方 collector 注册在
-// prometheus.DefaultRegisterer 上，需显式接线（#298）：
+// 缺省抓取面 = metrics.Registry ∪ prometheus.DefaultGatherer（#515）：promauto
+// / 第三方 collector 注册在 prometheus.DefaultRegisterer 上即随缺省路径可见，
+// 不再需要显式接线。额外接入自定义 registry 时：
 //
-//	InitAndRegister("svc", h, WithExtraGatherers(prometheus.DefaultGatherer))
+//	InitAndRegister("svc", h, WithExtraGatherers(myRegistry))
 func InitAndRegister(serviceName string, h *server.Hertz, opts ...HandlerOption) {
 	metrics.Init(serviceName)
 	h.GET("/metrics", MetricsHandler(opts...))
