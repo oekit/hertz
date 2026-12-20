@@ -890,3 +890,156 @@ func TestRunServer_ReadyProbe_AddrEmptyNoListener_WaitsForRunning(t *testing.T) 
 		t.Fatal("onReady fired before engine running (unlistened-registration window)")
 	}
 }
+
+// TestRunServer_ReadyProbe_OverrideAddr_TakesPrecedence 钉住 #518：显式
+// WithReadyProbeAddr 覆盖自动解析的探活目标。server 绑定空闲地址 A（自动解析
+// 本会探 A 并回调 onReady），覆盖目标指向被他人占用的地址 B ⇒ 端口归属预检
+// 命中 EADDRINUSE，按启动失败处理：不探活、不回调 onReady、请求关机。
+// 若覆盖没生效（仍探 A），用例会因 onReady 被回调而转红。
+func TestRunServer_ReadyProbe_OverrideAddr_TakesPrecedence(t *testing.T) {
+	busy, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = busy.Close() }()
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	_ = ln.Close()
+
+	h := server.New(server.WithHostPorts(addr))
+	app := newFakeLifecycleApp()
+	defer func() { _ = h.Shutdown(context.Background()) }()
+
+	var readyCalled atomic.Int64
+	RunServer(app, "override-busy-svc", h,
+		WithOnReady(func(ctx context.Context) { readyCalled.Add(1) }),
+		WithReadyProbeAddr(busy.Addr().String()),
+		WithReadyProbeTimeout(10*time.Second))
+
+	deadline := time.After(2 * time.Second)
+	for app.shutdowns.Load() == 0 {
+		select {
+		case <-deadline:
+			t.Fatal("busy probe override did not request shutdown promptly (preflight expected)")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	if readyCalled.Load() != 0 {
+		t.Fatal("onReady must not fire when the probe override target is owned by another listener")
+	}
+}
+
+// TestRunServer_ReadyProbe_OverrideAddr_SameAsBind 钉住覆盖目标 = 自己绑定
+// 地址的正常路径：预检通过（端口空闲）→ server 绑定 → 探活通过 → onReady。
+func TestRunServer_ReadyProbe_OverrideAddr_SameAsBind(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	_ = ln.Close()
+
+	h := server.New(server.WithHostPorts(addr))
+	app := newFakeLifecycleApp()
+	defer func() { _ = h.Shutdown(context.Background()) }()
+
+	var readyCalled atomic.Int64
+	RunServer(app, "override-self-svc", h,
+		WithOnReady(func(ctx context.Context) { readyCalled.Add(1) }),
+		WithReadyProbeAddr(addr),
+		WithReadyProbeTimeout(5*time.Second))
+
+	deadline := time.After(5 * time.Second)
+	for readyCalled.Load() == 0 {
+		select {
+		case <-deadline:
+			t.Fatal("onReady not called within deadline with override addr")
+		case <-app.ctx.Done():
+			t.Fatal("shutdown requested before ready with override addr")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	if got := readyCalled.Load(); got != 1 {
+		t.Fatalf("onReady called %d times, want 1", got)
+	}
+	conn, err := net.DialTimeout("tcp", addr, time.Second)
+	if err != nil {
+		t.Fatalf("server must be listening on %s: %v", addr, err)
+	}
+	_ = conn.Close()
+}
+
+// TestRunServer_ReadyProbe_OverrideAddr_EmptyFallsBack 钉住传空串 = 清空覆盖：
+// 回退自动解析（Options.Addr），行为与未设置本选项一致。
+func TestRunServer_ReadyProbe_OverrideAddr_EmptyFallsBack(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	_ = ln.Close()
+
+	h := server.New(server.WithHostPorts(addr))
+	app := newFakeLifecycleApp()
+	defer func() { _ = h.Shutdown(context.Background()) }()
+
+	var readyCalled atomic.Int64
+	RunServer(app, "override-empty-svc", h,
+		WithOnReady(func(ctx context.Context) { readyCalled.Add(1) }),
+		WithReadyProbeAddr(""),
+		WithReadyProbeTimeout(5*time.Second))
+
+	deadline := time.After(5 * time.Second)
+	for readyCalled.Load() == 0 {
+		select {
+		case <-deadline:
+			t.Fatal("onReady not called within deadline with empty override (auto fallback)")
+		case <-app.ctx.Done():
+			t.Fatal("shutdown requested before ready with empty override")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	if got := readyCalled.Load(); got != 1 {
+		t.Fatalf("onReady called %d times, want 1", got)
+	}
+}
+
+// TestRunServer_ReadyProbe_OverrideAddr_DisabledStillSync 钉住禁用探活优先于
+// 覆盖选项：WithReadyProbeTimeout(负数) 时即使覆盖目标被占用，也不做预检、
+// 不探活，onReady 仍在 GoBackground 前同步回调（#146 语义不受 #518 影响）。
+func TestRunServer_ReadyProbe_OverrideAddr_DisabledStillSync(t *testing.T) {
+	busy, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = busy.Close() }()
+
+	fa := newOrderingFakeApp()
+	h := server.New(server.WithHostPorts("127.0.0.1:0"))
+
+	var readyCalled atomic.Int64
+	RunServer(fa, "override-disabled-svc", h,
+		WithOnReady(func(ctx context.Context) {
+			fa.log("onReady")
+			readyCalled.Add(1)
+		}),
+		WithReadyProbeAddr(busy.Addr().String()),
+		WithReadyProbeTimeout(-1*time.Second),
+	)
+
+	if got := readyCalled.Load(); got != 1 {
+		t.Fatalf("onReady called %d times synchronously, want 1", got)
+	}
+	if order := fa.snapshot(); len(order) != 2 || order[0] != "onReady" || order[1] != "goBackground" {
+		t.Fatalf("order = %v, want [onReady goBackground]", order)
+	}
+	time.Sleep(300 * time.Millisecond)
+	if got := fa.shutdowns.Load(); got != 0 {
+		t.Fatalf("disabled probe must not request shutdown, got %d", got)
+	}
+	fa.cancel()
+}

@@ -2,6 +2,10 @@ package hertz
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net"
+	"syscall"
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app/server"
@@ -28,6 +32,9 @@ type runServerConfig struct {
 	// 见 TestRunServer_ReadyProbeDisabled_NeverDials）、不吞用户设置的超时
 	// 值——该分支根本不探活，timeout 字段无关（#146 复审确认语义已闭环）。
 	probeDisabled bool
+	// probeAddr 是 WithReadyProbeAddr 显式指定的探活目标（host:port，#518，
+	// 对齐 kitex.WithReadyAddr）；空串 = 未覆盖，由 probeTarget 自动解析。
+	probeAddr string
 }
 
 // WithOnReady 注册就绪回调：TCP 探活通过（**server 的监听地址**可建连）后执行，
@@ -54,6 +61,26 @@ func WithReadyProbeTimeout(d time.Duration) RunServerOption {
 		cfg.probeTimeout = d
 		cfg.probeDisabled = d < 0
 	}
+}
+
+// WithReadyProbeAddr 显式指定探活目标地址（host:port），覆盖 server 自动解析的
+// 监听地址（#518，对齐 kitex.WithReadyAddr）。仅在设置 WithOnReady 且未禁用
+// 探活时生效；传空串 = 清空覆盖（回退自动解析，与未设置同口径）。
+//
+// 契约（对齐 kitex #38）：探活目标必须是**本 server 自己绑定**的监听地址。
+// 指向他人监听器时，探活连上即误判就绪 ⇒ onReady 把不属于自己的实例注册到
+// 注册中心。故启动前先做端口归属预检（checkProbeAddrFree）：目标端口已被
+// 占用 ⇒ 直接按启动失败处理（不探活、不回调 onReady、请求关机）；预检通过
+// 后到本 server 真正绑定之间的抢占窗口，由就绪门（Started，engine 进入
+// running）与探活通过后的退出复核（Exited）兜底——本 server 启动失败时绝不
+// 回调 onReady（与未设置本选项时的 ForeignListenerNotRegistered 同一条防线）。
+//
+// 语义边界（#518 裁决）：覆盖值是**单地址快照**（host:port），不是多探针
+// 清单——hertz v0.10.6 的 server.WithHostPorts 只存单个地址（Options.Addr），
+// 本选项与自动解析同口径；未设置时行为不变：Options.Addr → Listener 地址 →
+// 皆空退化等 engine running。
+func WithReadyProbeAddr(addr string) RunServerOption {
+	return func(cfg *runServerConfig) { cfg.probeAddr = addr }
 }
 
 // RunServer 将 Hertz Server 注册到 ekit 生命周期管理（bootstrap.App 满足
@@ -161,8 +188,24 @@ func RunServer(app lifecycle.App, name string, h *server.Hertz, opts ...RunServe
 		ProbeTimeout:                  cfg.probeTimeout,
 		ProbeDisabledMsg:              "hertz ready probe disabled, invoking onReady synchronously before run",
 		ProbeDisabledBeforeBackground: true,
+		BeforeProbe: func(ctx context.Context) bool {
+			// 端口归属预检（#518 对齐 kitex #38）：显式覆盖探活地址时，目标端口
+			// 若已被他人占用，探活会连上对方的监听器并误判就绪 ⇒ onReady 把
+			// 不属于自己的实例注册到注册中心。故启动前先自行绑定一次确认端口
+			// 空闲；被占用直接按启动失败处理（不探活、不回调 onReady）。
+			if cfg.probeAddr == "" {
+				return true
+			}
+			if err := checkProbeAddrFree(ctx, cfg.probeAddr); err != nil {
+				bootstrapLog.Error("hertz ready probe target busy, requesting shutdown",
+					"name", name, "addr", cfg.probeAddr, logx.ErrKey, err)
+				app.RequestShutdown()
+				return false
+			}
+			return true
+		},
 		Probe: func(ctx context.Context, probeTimeout time.Duration) error {
-			return probeAndReady(ctx, app, name, h, cfg.onReady, probeTimeout)
+			return probeAndReady(ctx, app, name, h, cfg.onReady, probeTimeout, cfg.probeAddr)
 		},
 		Run: h.Run,
 	})
@@ -221,8 +264,8 @@ func shutdownErrTolerable(wasRunning bool, err error) bool {
 // lifecycle.DefaultProbeTimeout=5s，归一单源随外层编排收编进骨架，本地
 // probeTimeoutOrDefault 退役）；负数不会走到这里（WithReadyProbeTimeout
 // 负数路由到骨架的禁用分支，#146）。
-func probeAndReady(ctx context.Context, app lifecycle.App, name string, h *server.Hertz, onReady func(context.Context), probeTimeout time.Duration) error {
-	network, addr := probeTarget(h)
+func probeAndReady(ctx context.Context, app lifecycle.App, name string, h *server.Hertz, onReady func(context.Context), probeTimeout time.Duration, probeAddr string) error {
+	network, addr := probeTarget(h, probeAddr)
 	if addr == "" {
 		// 无任何可探地址（Addr 与 Listener 皆空）：无法 TCP dial，退化为
 		// 「等 engine running 再回调」（#131），仍受同一超时与关停语义约束。
@@ -255,17 +298,39 @@ func probeAndReady(ctx context.Context, app lifecycle.App, name string, h *serve
 // ln.Addr()）。Addr 为空但保留了 Listener 时退回探 listener 地址；两者皆空
 // 时返回空 addr（ReadyProbe 视为无拨号目标）。Network 为空按 "tcp" 处理
 // （与 ReadyProbe.Run 的兜底一致）。
-func probeTarget(h *server.Hertz) (network, addr string) {
+func probeTarget(h *server.Hertz, override string) (network, addr string) {
 	opts := h.GetOptions()
-	addr = opts.Addr
-	if addr == "" && opts.Listener != nil {
-		addr = opts.Listener.Addr().String()
+	addr = override
+	if addr == "" {
+		addr = opts.Addr
+		if addr == "" && opts.Listener != nil {
+			addr = opts.Listener.Addr().String()
+		}
 	}
 	network = opts.Network
 	if network == "" {
 		network = "tcp"
 	}
 	return network, addr
+}
+
+// checkProbeAddrFree 确认探活覆盖目标端口当前可绑定（#518 对齐 kitex #38
+// 端口归属预检）。契约：WithReadyProbeAddr 指向的必须是**本 server 自己绑定**
+// 的监听地址。端口被他人占用时，探活会连上对方的监听器 ⇒ 误判就绪 ⇒ onReady
+// 把不属于自己的实例注册到注册中心。故启动前先自行绑定一次：
+//   - EADDRINUSE：端口已被占用 ⇒ 直接按启动失败处理（不探活、不回调 onReady）；
+//   - 其他错误（如地址不可在本机绑定）：不阻断启动，交由探活自身超时判定。
+func checkProbeAddrFree(ctx context.Context, addr string) error {
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", addr)
+	if err == nil {
+		_ = ln.Close()
+		return nil
+	}
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return fmt.Errorf("ready probe addr %s is already in use: %w", addr, err)
+	}
+	return nil
 }
 
 // watchEngineRunning 把 h.IsRunning() 轮询转成 ReadyProbe 的 Started/Exited
