@@ -164,7 +164,7 @@ func TestProbeAndReady_AbortedReturnsSentinel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // 已取消
 
-	err := probeAndReady(ctx, app, "test-svc", h, func(context.Context) {}, 30*time.Second)
+	err := probeAndReady(ctx, app, "test-svc", h, func(context.Context) {}, 30*time.Second, "")
 	if !errors.Is(err, lifecycle.ErrProbeAborted) {
 		t.Fatalf("probeAndReady err = %v, want lifecycle.ErrProbeAborted", err)
 	}
@@ -177,7 +177,7 @@ func TestProbeAndReady_TimeoutIsNotAbort(t *testing.T) {
 	h := server.New(server.WithHostPorts("127.0.0.1:0"))
 	app := newFakeLifecycleApp()
 
-	err := probeAndReady(context.Background(), app, "test-svc", h, func(context.Context) {}, 100*time.Millisecond)
+	err := probeAndReady(context.Background(), app, "test-svc", h, func(context.Context) {}, 100*time.Millisecond, "")
 	if err == nil {
 		t.Fatal("probeAndReady must fail when the probe target is unreachable")
 	}
