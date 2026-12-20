@@ -1,3 +1,9 @@
+## [v0.20.0] — 2026-12-20
+
+- RunServer 补 WithReadyProbeAddr 覆盖探活地址（对齐 kitex WithReadyAddr，端口归属预检）（#518）
+
+关联问题单：hertz#518。
+
 ## [v0.19.3] — 2026-12-10
 
 - feat(api-lifecycle): 根模块与 6 个发布嵌套模块接入 API 生命周期清单与门禁（18 包，--check-compat-doc）（#485）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）; build: 嵌套父模块地板对齐（#483/#484）
