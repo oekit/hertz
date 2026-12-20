@@ -73,6 +73,10 @@ func WithHeartbeatComment(comment string) ResponderOption {
 // 仓规总则①）。装配与校验单源委托 [pkgsse.NewResponder]，再经其配置读出面
 // （[pkgsse.Responder.Heartbeat]/[pkgsse.Responder.HeartbeatComment]）取回
 // 应用选项后的心跳配置，驱动本传输的写帧/心跳循环——本包不留第二份缺省值。
+//
+// 保活缺省与 [NewStream] 不同（#515）：本构造器带缺省 15s 心跳注释帧
+// （WithHeartbeat 可调），NewStream 无心跳——差异说明见包文档
+// 「保活缺省差异」节。
 func NewResponder(src pkgsse.Source, replay pkgsse.ReplayFunc, opts ...ResponderOption) *Responder {
 	core := pkgsse.NewResponder(src, replay, opts...) // nil 校验 + 缺省 + 选项应用：单源
 	return &Responder{

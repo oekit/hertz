@@ -258,22 +258,34 @@ func TestMetricsHandler_WithExtraGatherers_PromautoVisible(t *testing.T) {
 	}
 }
 
-// TestMetricsHandler_DefaultScope 钉住文档化默认口径：不带 WithExtraGatherers
-// 时抓取面**只有** oekit metrics.Registry，promauto counter 静默缺席——
-// 这是 #298 记录的行为边界，接入外部 registry 必须显式选择。
+// TestMetricsHandler_DefaultScope 钉住 #515 口径翻转：不带 WithExtraGatherers
+// 时缺省抓取面 = metrics.Registry ∪ prometheus.DefaultGatherer——promauto
+// counter 不再静默缺席；go_*/process_* 同名整族静默去重（quiet，结构性合并
+// 不告警），重复抓取也不得出现任何 duplicate WARN。
 func TestMetricsHandler_DefaultScope(t *testing.T) {
 	registerPromautoProbe()
 	metrics.Init("metrics-default-scope-test")
+	warns := withDuplicateWarnSpy(t)
 
 	h := server.New(server.WithHostPorts("127.0.0.1:0"))
 	h.GET("/metrics", MetricsHandler())
 
-	resp := ut.PerformRequest(h.Engine, consts.MethodGet, "/metrics", nil).Result()
-	if resp.StatusCode() != consts.StatusOK {
-		t.Fatalf("GET /metrics status = %d, want 200", resp.StatusCode())
+	for attempt := range 2 {
+		resp := ut.PerformRequest(h.Engine, consts.MethodGet, "/metrics", nil).Result()
+		if resp.StatusCode() != consts.StatusOK {
+			t.Fatalf("GET /metrics status = %d, want 200 (duplicate go_*/process_* families must be quietly deduped); body:\n%s",
+				resp.StatusCode(), resp.Body())
+		}
+		body := string(resp.Body())
+		if !strings.Contains(body, "hertz_metrics_promauto_probe_total") {
+			t.Errorf("attempt %d: default-registry collectors must be visible on the default path (#515)", attempt)
+		}
+		if !strings.Contains(body, "go_goroutines") {
+			t.Errorf("attempt %d: oekit metrics.Registry metrics must still be present", attempt)
+		}
 	}
-	if body := string(resp.Body()); strings.Contains(body, "hertz_metrics_promauto_probe_total") {
-		t.Error("default entry must only expose metrics.Registry; default-registry collectors require WithExtraGatherers")
+	if *warns != 0 {
+		t.Errorf("default-path duplicate families must be quietly deduped, got %d warnings", *warns)
 	}
 }
 

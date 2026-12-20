@@ -30,6 +30,15 @@
 // 注意（官方约定）：Writer 的生命周期必须与 handler 一致，不要在 handler
 // 返回后异步后台写入。
 //
+// # 保活缺省差异（#515）
+//
+// [NewStream] **无心跳**：它是官方 Writer 的同步发送薄壳，加空闲保活需引入
+// 后台写 goroutine，与上述官方约定冲突——长空闲连接可能被中间层（LB/网关
+// 读空闲超时）掐流。需要心跳保活（空闲注释帧 + 慢消费者断流自愈）的端点用
+// [NewResponder]：缺省 15s 心跳注释帧（[WithHeartbeat] 可调），语义单源
+// github.com/oekit/pkg/sse。坚持用 Stream 时保活由调用方自理（handler 循环内
+// 自行定时 WriteComment，或调大中间层空闲超时）。
+//
 // # 游标回放应答器（#302）
 //
 // 需要回放/游标续传（Last-Event-ID 断线续传、回放窗口、心跳、慢消费者
@@ -76,6 +85,12 @@ type Stream struct {
 // NewStream 创建一个 SSE 流（底层为官方 hertzsse.NewWriter，
 // 自动设置 Content-Type: text/event-stream 与 Cache-Control: no-cache）。
 // 调用方在发送完所有事件后必须调用 Close。
+//
+// ⚠️ **无心跳保活**（#515）：Stream 是同步发送薄壳，不引入后台写 goroutine
+// （官方约定 Writer 生命周期与 handler 一致）——事件间隔超过中间层空闲超时
+// 的长连接会被 LB/网关掐流。需要空闲保活/慢消费者自愈用 [NewResponder]
+// （缺省 15s 心跳，WithHeartbeat 可调）；坚持用 Stream 时保活由调用方自理
+// （见包文档「保活缺省差异」节）。
 func NewStream(c *app.RequestContext) *Stream {
 	return &Stream{w: hertzsse.NewWriter(c)}
 }
