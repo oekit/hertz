@@ -324,7 +324,7 @@ func checkProbeAddrFree(ctx context.Context, addr string) error {
 	var lc net.ListenConfig
 	ln, err := lc.Listen(ctx, "tcp", addr)
 	if err == nil {
-		_ = ln.Close()
+		ln.Close() //nolint:errcheck // 诊断性预绑定即刻关闭：Close 错误不影响「地址可用」判定（EADDRINUSE 已在 Listen 错误处分类）
 		return nil
 	}
 	if errors.Is(err, syscall.EADDRINUSE) {
