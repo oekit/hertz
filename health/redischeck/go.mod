@@ -30,12 +30,12 @@ require (
 	github.com/oekit/concurrency v0.51.0 // indirect
 	github.com/oekit/core v0.23.1 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
-	github.com/oekit/logx v0.15.1 // indirect
-	github.com/oekit/metrics v0.4.4 // indirect
+	github.com/oekit/logx v0.16.0 // indirect
+	github.com/oekit/metrics v0.5.0 // indirect
 	github.com/oekit/middleware v0.31.0 // indirect
 	github.com/oekit/pkg v0.85.0 // indirect
 	github.com/oekit/registry v0.11.5 // indirect
-	github.com/oekit/tracing v0.7.0 // indirect
+	github.com/oekit/tracing v0.8.0 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect

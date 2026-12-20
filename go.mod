@@ -8,13 +8,13 @@ require (
 	github.com/oekit/concurrency v0.51.0
 	github.com/oekit/core v0.23.1
 	github.com/oekit/core/transport/hertzbridge v0.1.2
-	github.com/oekit/logx v0.15.1
-	github.com/oekit/metrics v0.4.4
+	github.com/oekit/logx v0.16.0
+	github.com/oekit/metrics v0.5.0
 	github.com/oekit/middleware v0.31.0
 	github.com/oekit/nns v0.14.2
 	github.com/oekit/pkg v0.85.0
 	github.com/oekit/registry v0.11.5
-	github.com/oekit/tracing v0.7.0
+	github.com/oekit/tracing v0.8.0
 	github.com/prometheus/client_golang v1.25.0
 	google.golang.org/genproto v0.0.0-20261214173527-5f09e1c32006
 )

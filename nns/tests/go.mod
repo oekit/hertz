@@ -51,7 +51,7 @@ require (
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6 // indirect
 	github.com/oekit/concurrency v0.51.0 // indirect
 	github.com/oekit/core v0.23.1 // indirect
-	github.com/oekit/logx v0.15.1 // indirect
+	github.com/oekit/logx v0.16.0 // indirect
 	github.com/oekit/pkg v0.85.0 // indirect
 	github.com/oekit/registry/nacosimpl v0.3.4 // indirect
 	github.com/opentracing/opentracing-go v1.2.1-0.20220228012449-10b1cf09e00b // indirect
