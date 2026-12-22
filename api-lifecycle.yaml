@@ -69,8 +69,8 @@ packages:
     reason: 根包 = Hertz 运行时集成入口（RunServer 生命周期编排 / hlog→logx 日志桥 / hooks）。实测下游 0 个仓 0 处 import（工作区 + 跨 org 双扫描）。导出面自 v0.5.1 落地无已公告 breaking：v0.6.0 RunServer 变参扩展（WithOnReady/WithReadyProbeTimeout）为 additive，v0.19.1 编排收编 bootstrap.RunServerCore 单源时公开 Option 面签名零变化；两次 refactor!（v0.15.0/v0.19.0）都在模块图面（六子包拆嵌套），根包自身导出符号未动。零消费 ⇒ Experimental。
   - pkg: adaptor
     level: Experimental
-    since: v0.5.1
-    reason: net/http 生态接入 Hertz 的适配层（HertzHandler / MockConn / PerformRequest / NativeStatic 族）。实测下游 0 个仓 0 处 import。导出面自 v0.5.1 只增不改：v0.6.0 MockConn/PerformRequest/NativeStaticFSHandler、v0.10.0 NativeStaticSPAHandler 均 additive；v0.10.8 剥挂载前缀补段边界校验属向文档语义收敛的修复。零消费 ⇒ Experimental。
+    since: v0.22.0
+    reason: net/http 生态接入 Hertz 的适配层（HertzHandler / MockConn / PerformRequest / NativeStatic 族）。实测下游 0 个仓 0 处 import。v0.6.0 MockConn/PerformRequest/NativeStaticFSHandler、v0.10.0 NativeStaticSPAHandler 均 additive；v0.10.8 剥挂载前缀补段边界校验属向文档语义收敛的修复；v0.22.0 公告 breaking：StaticFSHandler 在 prefix 非空但 embed.FS 根下无同名目录时改为构造期 panic（移除静默回退 embed 根，对齐 NativeStaticSPAHandler fail-fast，panic 文案点名缺失目录并列出 embed 根条目），此前该场景表现为大面积 404 且无启动期信号。零消费 ⇒ Experimental，since 记本波目标发布版本 v0.22.0。
   - pkg: chainmw
     level: Experimental
     since: v0.6.0

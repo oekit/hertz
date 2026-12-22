@@ -3,6 +3,7 @@ package adaptor
 import (
 	"context"
 	"embed"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -10,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/server"
 )
 
@@ -155,16 +155,16 @@ func TestStaticFSHandler_ServesEmbeddedFile(t *testing.T) {
 	}
 }
 
-// TestStaticFSHandler_RootMode 行为级:prefix 目录不在 embed 根下时走
-// 官方教程模式(embed 根即服务根 + StripPrefix)。
-func TestStaticFSHandler_RootMode(t *testing.T) {
+// TestStaticFSHandler_EmptyPrefixServesEmbedRoot 行为级:prefix 为空时
+// embed 根即服务根(不剥离前缀)。
+func TestStaticFSHandler_EmptyPrefixServesEmbedRoot(t *testing.T) {
 	base := spinRealServer(t, func(h *server.Hertz) {
-		h.GET("/assets/*filepath", StaticFSHandler("/assets", rootFileFS))
+		h.GET("/*filepath", StaticFSHandler("", rootFileFS))
 	})
 
-	code, body := httpGet(t, base+"/assets/testroot.html")
+	code, body := httpGet(t, base+"/testroot.html")
 	if code != 200 {
-		t.Fatalf("GET /assets/testroot.html: got %d (want 200)", code)
+		t.Fatalf("GET /testroot.html: got %d (want 200)", code)
 	}
 	if !strings.Contains(body, "root-mode-ok") {
 		t.Errorf("body = %q, want root file content", body)
@@ -191,18 +191,39 @@ func TestStaticFSHandler_RealEmbed(t *testing.T) {
 	}
 }
 
-// TestStaticFSHandler_MissingPrefixReturns404 验证 prefix 不存在时
-// 返回 404 handler 而不是 panic。
-func TestStaticFSHandler_MissingPrefixReturns404(t *testing.T) {
-	h := StaticFSHandler("missing-prefix", emptyNothing)
-	if h == nil {
-		t.Fatal("StaticFSHandler returned nil for missing prefix")
-	}
-	c := app.NewContext(0)
-	defer func() { _ = recover() }()
-	h(context.Background(), c)
-	// 不 panic 即可;hertz Response 上 AbortWithStatus 不一定真的设 200/404
-	// 但调用链稳定即视为通过
+// TestStaticFSHandler_MissingPrefixPanics 回归：prefix 非空但 embed 根下
+// 没有同名目录时构造期 panic（不再静默回退到 embed 根导致大面积 404）。
+// panic 文案必须点名缺失目录。
+func TestStaticFSHandler_MissingPrefixPanics(t *testing.T) {
+	defer func() {
+		rp := recover()
+		if rp == nil {
+			t.Fatal("StaticFSHandler with missing prefix dir must panic at construction")
+		}
+		msg := fmt.Sprint(rp)
+		if !strings.Contains(msg, "missing-prefix") {
+			t.Errorf("panic message must name missing dir %q, got %q", "missing-prefix", msg)
+		}
+		if !strings.Contains(msg, "StaticFSHandler") {
+			t.Errorf("panic message must identify StaticFSHandler, got %q", msg)
+		}
+	}()
+	_ = StaticFSHandler("missing-prefix", emptyNothing)
+}
+
+// TestStaticFSHandler_PrefixIsFilePanics 回归：prefix 指向文件（存在但不是
+// 目录）同样构造期 panic，而非静默回退。
+func TestStaticFSHandler_PrefixIsFilePanics(t *testing.T) {
+	defer func() {
+		rp := recover()
+		if rp == nil {
+			t.Fatal("StaticFSHandler with file prefix must panic at construction")
+		}
+		if msg := fmt.Sprint(rp); !strings.Contains(msg, "testroot.html") {
+			t.Errorf("panic message must name prefix %q, got %q", "testroot.html", msg)
+		}
+	}()
+	_ = StaticFSHandler("/testroot.html", rootFileFS)
 }
 
 // TestStaticDirHandler_ReturnsFunc 验证 StaticDirHandler 返回非 nil。
