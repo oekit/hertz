@@ -1,3 +1,15 @@
+## [crudh/v0.2.0] — 2026-12-22
+
+- BREAKING(crudh): 删除旧行为兼容开关 WithSortValidation(false)/WithPageNormalization(false)/WithListParams(false)——排序白名单校验与分页归一恒开（自定义绑定走 WithQueryBinder）
+BREAKING(sse): 随 pkg v0.86.0 pkg/sse ctx-only 收口——ReplayFunc 改为 ctx 感知签名 func(ctx, after)、ReplaySince 收到 handle ctx
+chore(deps): 地板波（pkg v0.86.0 / logx v0.17.0 + hlog v0.2.0 / core v0.24.0 / concurrency v0.53.0 / metrics v0.6.0 / middleware v0.33.0 / nns v0.16.0 / registry v0.12.0 / tracing v0.9.0 / authx v0.22.0）
+
+## [v0.21.0] — 2026-12-22
+
+- BREAKING(crudh): 删除旧行为兼容开关 WithSortValidation(false)/WithPageNormalization(false)/WithListParams(false)——排序白名单校验与分页归一恒开（自定义绑定走 WithQueryBinder）
+BREAKING(sse): 随 pkg v0.86.0 pkg/sse ctx-only 收口——ReplayFunc 改为 ctx 感知签名 func(ctx, after)、ReplaySince 收到 handle ctx
+chore(deps): 地板波（pkg v0.86.0 / logx v0.17.0 + hlog v0.2.0 / core v0.24.0 / concurrency v0.53.0 / metrics v0.6.0 / middleware v0.33.0 / nns v0.16.0 / registry v0.12.0 / tracing v0.9.0 / authx v0.22.0）
+
 ## [v0.20.0] — 2026-12-20
 
 - RunServer 补 WithReadyProbeAddr 覆盖探活地址（对齐 kitex WithReadyAddr，端口归属预检）（#518）
