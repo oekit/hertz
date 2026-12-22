@@ -379,6 +379,57 @@ func TestNewHealthHandler_CheckerPanic_ErrorResult(t *testing.T) {
 	}
 }
 
+// TestNewHealthHandler_NilCheckerFiltered_TimeoutDisabled 回归：nil *Checker
+// 曾访问 checker.Name 触发 panic，结果未投递；禁用超时路径 wg.Wait 后仍按
+// len(checkers) 收满，缺失投递导致 /health 永久挂死。钉住 nil 被过滤且
+// WithCheckTimeout(0) 下及时返回（混合 nil 与非 nil 时有效 checker 仍执行）。
+func TestNewHealthHandler_NilCheckerFiltered_TimeoutDisabled(t *testing.T) {
+	handler := NewHealthHandler(
+		WithCheckers(nil),
+		WithCheckTimeout(0),
+	)
+	c := app.NewContext(0)
+	done := make(chan struct{})
+	go func() { handler(context.Background(), c); close(done) }()
+
+	select {
+	case <-done:
+	case <-time.After(1500 * time.Millisecond):
+		t.Fatal("/health hung with nil Checker and timeout disabled")
+	}
+	if c.Response.StatusCode() != consts.StatusOK {
+		t.Errorf("status = %d, want 200 (nil checker should be ignored)", c.Response.StatusCode())
+	}
+
+	// 混合 nil 与有效 checker：nil 过滤，有效结果仍按序输出。
+	mixed := NewHealthHandler(
+		WithCheckers(nil, NamedChecker("ok", func(ctx context.Context) error { return nil }), nil),
+		WithCheckTimeout(0),
+	)
+	c2 := app.NewContext(0)
+	done2 := make(chan struct{})
+	go func() { mixed(context.Background(), c2); close(done2) }()
+
+	select {
+	case <-done2:
+	case <-time.After(1500 * time.Millisecond):
+		t.Fatal("/health hung with mixed nil/non-nil Checkers and timeout disabled")
+	}
+	e := mustUnmarshalEnvelope(t, c2.Response.Body())
+	var data struct {
+		Checks []struct {
+			Name   string `json:"name"`
+			Status string `json:"status"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		t.Fatalf("unmarshal data: %v (data=%s)", err, e.Data)
+	}
+	if len(data.Checks) != 1 || data.Checks[0].Name != "ok" || data.Checks[0].Status != "ok" {
+		t.Errorf("checks = %+v, want single ok checker (nil entries filtered)", data.Checks)
+	}
+}
+
 // TestSafeCheck_PanicErrorIdentity #316 回归：checker panic(哨兵 error) 经
 // pkg/errors.Recovered 收编后错误身份不丢——errors.Is 可穿透 PanicError
 // 判定原始错误，栈与类型信息在场（#182 单源，对齐 bootstrap/healthz 的

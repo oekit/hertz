@@ -210,7 +210,9 @@ func WithVersionPath(path string) HealthOption {
 	}
 }
 
-// WithCheckers 注入自定义健康检查函数
+// WithCheckers 注入自定义健康检查函数。
+// nil 项会在构造 handler 时被过滤（忽略），避免禁用超时路径下
+// nil Checker 访问 Name 触发 panic 导致结果缺失、/health 永久挂死。
 func WithCheckers(checkers ...*Checker) HealthOption {
 	return func(o *Options) {
 		o.Checkers = append(o.Checkers, checkers...)
@@ -357,7 +359,15 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 	for _, opt := range opts {
 		opt(o)
 	}
-	checkers := o.Checkers
+	// 过滤 nil Checker：nil 项访问 checker.Name 会 panic，而结果通道按
+	// len(checkers) 收满（禁用超时路径 wg.Wait 后仍等结果），缺失投递会让
+	// /health 永久挂死。构造期过滤是首选，运行时 goroutine 仍保证恰好投递一次。
+	checkers := make([]*Checker, 0, len(o.Checkers))
+	for _, checker := range o.Checkers {
+		if checker != nil {
+			checkers = append(checkers, checker)
+		}
+	}
 	checkTimeout := o.CheckTimeout
 	verbose := o.VerboseErrors
 
@@ -384,7 +394,17 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 			wg.Add(1)
 			async.GoSafe(func() {
 				defer wg.Done()
-				res := CheckResult{Name: checker.Name}
+				var res CheckResult
+				sent := false
+				// 最后防线：无论 goroutine 在哪个位置 panic（包括 checker.Name
+				// 访问前），都保证恰好投递一次结果，避免收割端永久等待。
+				defer func() {
+					if !sent {
+						res.Status, res.Error = StatusError, "check failed"
+						ch <- indexedResult{idx: i, res: res}
+					}
+				}()
+				res.Name = checker.Name
 				// 每个 checker 单独派生 ctx（#171）：超时与否要看**该 checker
 				// 是否真被总超时截断**（DeadlineExceeded），不能用共享 runCtx
 				// 的取消状态推断——探针客户端提前断连（K8s 探针超时砍连接是
@@ -411,6 +431,7 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 					logx.CtxWarn(runCtx, "health check degraded", logx.ErrKey, err)
 				}
 				ch <- indexedResult{idx: i, res: res}
+				sent = true
 			})
 		}
 
