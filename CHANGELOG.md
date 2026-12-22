@@ -1,3 +1,7 @@
+## [v0.22.0] — 2026-12-22
+
+- fix(adaptor): StaticFSHandler 在 prefix 目录不存在/非目录时构造期 panic（点名缺失目录并列 embed 根条目），不再静默回退 embed 根
+
 ## [crudh/v0.2.0] — 2026-12-22
 
 - BREAKING(crudh): 删除旧行为兼容开关 WithSortValidation(false)/WithPageNormalization(false)/WithListParams(false)——排序白名单校验与分页归一恒开（自定义绑定走 WithQueryBinder）
