@@ -69,8 +69,7 @@ func WithIDParser[T any, ID comparable, CreateReq, UpdateReq any](fn func(string
 // 显式设置时以本白名单为准（不再叠加反射结果），白名单值按调用方书写形式
 // 原样进 ORDER BY（显式白名单即调用方声明的真实列名）。显式空调用
 // （WithSortableColumns()）= 空白名单 = **全部拒绝**（与「未设置」语义相反，
-// 两者不再混同）。需要 v0.8.14 的「任意标识符列均可排序」用
-// [WithSortValidation](false)。
+// 两者不再混同）。白名单校验恒开（不提供关闭开关）。
 //
 // [gorm NamingStrategy]: https://github.com/go-gorm/gorm/blob/master/schema/naming.go
 func WithSortableColumns[T any, ID comparable, CreateReq, UpdateReq any](cols ...string) HandlerOption[T, ID, CreateReq, UpdateReq] {
@@ -82,28 +81,11 @@ func WithSortableColumns[T any, ID comparable, CreateReq, UpdateReq any](cols ..
 	}
 }
 
-// WithSortValidation 控制排序参数是否做白名单校验（v0.9.0 缺省 = true）。
-//
-// true（缺省）：排序列必须命中白名单——白名单缺省按实体类型 T 的字段反射
-// 生成（见 [WithSortableColumns]），白名单外的列返回 400 "invalid sort parameter"。
-//
-// false：只做标识符格式校验（**全放开**）——v0.8.14 缺省口径（未设
-// [WithSortableColumns] 时任意标识符列都进 ORDER BY，列不存在时 DB 报
-// no such column ⇒ 客户端拿到 5xx 而非 400）。
-//
-// 显式开关取代「不传 = 全放开」的隐式语义；与 [WithSortableColumns] 同时
-// 设置时本开关优先（全放开，白名单不参与校验）。
-func WithSortValidation[T any, ID comparable, CreateReq, UpdateReq any](enabled bool) HandlerOption[T, ID, CreateReq, UpdateReq] {
-	return func(h *Handler[T, ID, CreateReq, UpdateReq]) { h.sortValidation = enabled }
-}
-
 // WithDefaultPageSize 设置 List 的缺省每页条数（page_size 缺省/非正时生效）。
 //
 // n > 0 → 使用 n；n <= 0 → 用包缺省 [pagination.DefaultPageSize]（20）。
 // 生效值恒不超过有效上限（[WithPageSizeLimit]）与 [pagination.MaxPageSize]
 // （500）——超过上限的配置按上限生效，保证响应回显与 SQL 实际 LIMIT 恒等。
-//
-// 仅在归一口径下生效（缺省）；[WithPageNormalization](false) 时不生效。
 func WithDefaultPageSize[T any, ID comparable, CreateReq, UpdateReq any](n int) HandlerOption[T, ID, CreateReq, UpdateReq] {
 	return func(h *Handler[T, ID, CreateReq, UpdateReq]) { h.defaultPageSize = n }
 }
@@ -115,26 +97,8 @@ func WithDefaultPageSize[T any, ID comparable, CreateReq, UpdateReq any](n int) 
 // ⚠️ 上限无法突破 500：下游 pkg/pagination 的 PageRequest.Limit() 硬性封顶
 // 500（本仓不升级该依赖），放宽到 500 以上不会被下游兑现——按 500 生效，
 // 保证响应回显与 SQL 实际 LIMIT 恒等。
-//
-// 仅在归一口径下生效（缺省）；[WithPageNormalization](false) 时不生效。
 func WithPageSizeLimit[T any, ID comparable, CreateReq, UpdateReq any](n int) HandlerOption[T, ID, CreateReq, UpdateReq] {
 	return func(h *Handler[T, ID, CreateReq, UpdateReq]) { h.pageSizeLimit = n }
-}
-
-// WithPageNormalization 控制分页参数是否归一（v0.9.0 缺省 = true）。
-//
-// true（缺省）：分页参数归一——page 缺省/非正 → 1，page_size 缺省/非正 →
-// 20（或 [WithDefaultPageSize]），上限 500（或 [WithPageSizeLimit]）；
-// **缺省请求也分页**（SQL 带 LIMIT，不再全表扫描），响应回显的
-// page/page_size 恒等于 SQL 实际 LIMIT。
-//
-// false：保留 v0.8.14 逐字口径——不归一（回显原值），且 page/page_size 均
-// 缺省或非正时不分页（SQL 无 LIMIT，恒全量返回）。
-//
-// 注意：与 [WithListParams](false) 不同——后者忽略全部查询参数（连排序一起），
-// 本开关只回退分页归一，排序口径仍由 [WithSortValidation] 决定。
-func WithPageNormalization[T any, ID comparable, CreateReq, UpdateReq any](enabled bool) HandlerOption[T, ID, CreateReq, UpdateReq] {
-	return func(h *Handler[T, ID, CreateReq, UpdateReq]) { h.pageNormalization = enabled }
 }
 
 // WithIDParam 设置路径参数名（Get/Update/Delete 读取的 hertz 路由参数名）。
@@ -195,19 +159,9 @@ func WithRouteTemplate[T any, ID comparable, CreateReq, UpdateReq any](routes ..
 // 需要保留缺省口径（分页 + 排序白名单）再加自定义过滤时，在钩子内调用
 // [Handler.BindDefaultQuery]。
 // 钩子返回 error 表示绑定失败，经 handler 统一错误出口 mw.Fail 渲染。
-// 未注入时按 [WithListParams] 与缺省绑定处理。
+// 未注入时走缺省绑定。
 func WithQueryBinder[T any, ID comparable, CreateReq, UpdateReq any](fn QueryBinder) HandlerOption[T, ID, CreateReq, UpdateReq] {
 	return func(h *Handler[T, ID, CreateReq, UpdateReq]) { h.queryBinder = fn }
-}
-
-// WithListParams 控制 List 是否绑定缺省查询参数（page/page_size/sort）。
-//
-// 传 false → 完全忽略查询参数：不分页、不排序，非法值（如 page=x）也不再 400，
-// 恒全量返回——对齐存量 IDL BindAndValidate 契约（忽略这些参数、恒全量返回）。
-// 缺省（未设置）= 绑定，行为与历史逐字一致。
-// 与 [WithQueryBinder] 同时设置时以自定义钩子为准（钩子全权接管绑定）。
-func WithListParams[T any, ID comparable, CreateReq, UpdateReq any](enabled bool) HandlerOption[T, ID, CreateReq, UpdateReq] {
-	return func(h *Handler[T, ID, CreateReq, UpdateReq]) { h.listParamsDisabled = !enabled }
 }
 
 // WithIDParseErrorHandler 注入路径参数解析失败的出口钩子。

@@ -50,8 +50,8 @@
 // 断流、客户端带 Last-Event-ID 重连由回放补窗）：
 //
 //	hub := pkgsse.NewHub()
-//	resp := sse.NewResponder(hub, func(after uint64) []pkgsse.Event {
-//	    return db.EventsAfter(after) // 取数面：宿主 DB
+//	resp := sse.NewResponder(hub, func(ctx context.Context, after uint64) []pkgsse.Event {
+//	    return db.EventsAfter(ctx, after) // 取数面：宿主 DB
 //	})
 //	h.GET("/stream", resp.Serve)
 //	// 事件落库成功后广播实时面：hub.Emit(pkgsse.Event{ID: next, Data: json})

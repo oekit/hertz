@@ -88,7 +88,7 @@ func expectFrame(id uint64, typ, data string) string {
 func TestResponder_ReplayWindowOrderAndDedup(t *testing.T) {
 	hub := pkgsse.NewHub()
 	afterCh := make(chan uint64, 1)
-	replay := func(after uint64) []pkgsse.Event {
+	replay := func(_ context.Context, after uint64) []pkgsse.Event {
 		afterCh <- after
 		hub.Emit(pkgsse.Event{ID: 6, Data: "during"}) // 模拟回放进行中的实时广播（与窗口尾重叠）
 		return []pkgsse.Event{
@@ -152,7 +152,7 @@ func TestResponder_ReplayWindowOrderAndDedup(t *testing.T) {
 func TestResponder_FullReplayWithoutCursor(t *testing.T) {
 	hub := pkgsse.NewHub()
 	afterCh := make(chan uint64, 1)
-	replay := func(a uint64) []pkgsse.Event {
+	replay := func(_ context.Context, a uint64) []pkgsse.Event {
 		afterCh <- a
 		return []pkgsse.Event{{ID: 1, Data: "x"}}
 	}
@@ -176,7 +176,7 @@ func TestResponder_FullReplayWithoutCursor(t *testing.T) {
 // （fail-closed），拒绝路径不留订阅。
 func TestResponder_BadCursorRejected(t *testing.T) {
 	hub := pkgsse.NewHub()
-	addr, cleanup := startSSEServer(t, NewResponder(hub, func(uint64) []pkgsse.Event { return nil }).Serve)
+	addr, cleanup := startSSEServer(t, NewResponder(hub, func(context.Context, uint64) []pkgsse.Event { return nil }).Serve)
 	defer cleanup()
 
 	req, err := http.NewRequest(http.MethodGet, "http://"+addr+"/stream", nil)
@@ -202,7 +202,7 @@ func TestResponder_BadCursorRejected(t *testing.T) {
 // （": keepalive\n\n"——注释行 + 空行分帧），空闲期按间隔持续发出。
 func TestResponder_HeartbeatFrameShape(t *testing.T) {
 	hub := pkgsse.NewHub()
-	addr, cleanup := startSSEServer(t, NewResponder(hub, func(uint64) []pkgsse.Event { return nil },
+	addr, cleanup := startSSEServer(t, NewResponder(hub, func(context.Context, uint64) []pkgsse.Event { return nil },
 		WithHeartbeat(20*time.Millisecond)).Serve)
 	defer cleanup()
 
@@ -223,7 +223,7 @@ func TestResponder_HeartbeatFrameShape(t *testing.T) {
 // 合法），分帧空行不变。
 func TestResponder_HeartbeatCommentOverride(t *testing.T) {
 	hub := pkgsse.NewHub()
-	addr, cleanup := startSSEServer(t, NewResponder(hub, func(uint64) []pkgsse.Event { return nil },
+	addr, cleanup := startSSEServer(t, NewResponder(hub, func(context.Context, uint64) []pkgsse.Event { return nil },
 		WithHeartbeat(15*time.Millisecond), WithHeartbeatComment(": ping")).Serve)
 	defer cleanup()
 
@@ -241,7 +241,7 @@ func TestResponder_HeartbeatCommentOverride(t *testing.T) {
 // TestResponder_ResponseHeaders 契约：SSE 应答头四件套齐备且状态 200。
 func TestResponder_ResponseHeaders(t *testing.T) {
 	hub := pkgsse.NewHub()
-	replay := func(uint64) []pkgsse.Event { return []pkgsse.Event{{ID: 1, Data: "x"}} }
+	replay := func(context.Context, uint64) []pkgsse.Event { return []pkgsse.Event{{ID: 1, Data: "x"}} }
 	addr, cleanup := startSSEServer(t, NewResponder(hub, replay, WithHeartbeat(time.Hour)).Serve)
 	defer cleanup()
 
@@ -268,7 +268,7 @@ func TestResponder_ResponseHeaders(t *testing.T) {
 // （写失败发现断开，Hub 不留死订阅），断开后的广播安全无害。
 func TestResponder_ClientDisconnectCleanup(t *testing.T) {
 	hub := pkgsse.NewHub()
-	addr, cleanup := startSSEServer(t, NewResponder(hub, func(uint64) []pkgsse.Event { return nil },
+	addr, cleanup := startSSEServer(t, NewResponder(hub, func(context.Context, uint64) []pkgsse.Event { return nil },
 		WithHeartbeat(15*time.Millisecond)).Serve)
 	defer cleanup()
 
@@ -295,7 +295,7 @@ func TestResponder_ClientDisconnectCleanup(t *testing.T) {
 // 装配下不变）。
 func TestResponder_HubCloseEndsStreams(t *testing.T) {
 	hub := pkgsse.NewHub()
-	addr, cleanup := startSSEServer(t, NewResponder(hub, func(uint64) []pkgsse.Event { return nil },
+	addr, cleanup := startSSEServer(t, NewResponder(hub, func(context.Context, uint64) []pkgsse.Event { return nil },
 		WithHeartbeat(15*time.Millisecond)).Serve)
 	defer cleanup()
 
@@ -330,7 +330,7 @@ func TestResponder_HubCloseEndsStreams(t *testing.T) {
 // 循环、尚未开始消费实时通道），缓冲 1 ⇒ 掉队断流是确定性的。
 func TestResponder_LaggardDisconnect(t *testing.T) {
 	hub := pkgsse.NewHub(pkgsse.WithSubscriberBuffer(1))
-	replay := func(uint64) []pkgsse.Event {
+	replay := func(context.Context, uint64) []pkgsse.Event {
 		hub.Emit(pkgsse.Event{ID: 2, Data: "buffered"}) // 缓冲内
 		hub.Emit(pkgsse.Event{ID: 3, Data: "lagged"})   // 缓冲满 = 掉队：断流
 		return []pkgsse.Event{{ID: 1, Data: "replay"}}
@@ -369,7 +369,7 @@ func TestResponder_LaggardDisconnect(t *testing.T) {
 // 「慢消费者自愈」一致）。
 func TestResponder_LaggardReconnectResumesByCursor(t *testing.T) {
 	hub := pkgsse.NewHub(pkgsse.WithSubscriberBuffer(1))
-	replay := func(after uint64) []pkgsse.Event {
+	replay := func(_ context.Context, after uint64) []pkgsse.Event {
 		switch after {
 		case 0:
 			hub.Emit(pkgsse.Event{ID: 2, Data: "buffered"}) // 缓冲内
@@ -418,7 +418,7 @@ func TestResponder_LaggardReconnectResumesByCursor(t *testing.T) {
 // TestResponderConstructorFailFast 构造期非法值 fail-fast（仓规总则①）。
 func TestResponderConstructorFailFast(t *testing.T) {
 	hub := pkgsse.NewHub()
-	replay := pkgsse.ReplayFunc(func(uint64) []pkgsse.Event { return nil })
+	replay := pkgsse.ReplayFunc(func(context.Context, uint64) []pkgsse.Event { return nil })
 	mustPanic := func(name string, f func()) {
 		t.Helper()
 		defer func() {
@@ -449,7 +449,7 @@ func TestResponderOptionAliasInterchangeable(t *testing.T) {
 	}
 
 	hub := pkgsse.NewHub()
-	r := NewResponder(hub, func(uint64) []pkgsse.Event { return nil }, opts...)
+	r := NewResponder(hub, func(context.Context, uint64) []pkgsse.Event { return nil }, opts...)
 	if r.heartbeat != time.Second {
 		t.Fatalf("装配读回 heartbeat = %v，应为 1s（经 pkgsse.NewResponder 单源装配）", r.heartbeat)
 	}
@@ -458,7 +458,7 @@ func TestResponderOptionAliasInterchangeable(t *testing.T) {
 	}
 
 	// 缺省值同样来自 pkg/sse（本包无第二份缺省常量）。
-	r2 := NewResponder(hub, func(uint64) []pkgsse.Event { return nil })
+	r2 := NewResponder(hub, func(context.Context, uint64) []pkgsse.Event { return nil })
 	if r2.heartbeat != pkgsse.DefaultHeartbeat || r2.comment != pkgsse.DefaultHeartbeatComment {
 		t.Fatalf("缺省心跳配置 = %v/%q，应为 pkg/sse 单源缺省 %v/%q",
 			r2.heartbeat, r2.comment, pkgsse.DefaultHeartbeat, pkgsse.DefaultHeartbeatComment)

@@ -122,6 +122,10 @@ func newFakeApp() *fakeApp {
 
 func (f *fakeApp) Context() context.Context { return f.ctx }
 
+func (f *fakeApp) AddResourceTimeout(name string, _ time.Duration, closer func(context.Context) error) {
+	f.AddResource(name, closer)
+}
+
 func (f *fakeApp) AddResource(name string, closer func(context.Context) error) {
 	f.closers[name] = closer
 }
@@ -398,6 +402,10 @@ func (f *fakeLifecycleApp) AddResource(name string, _ func(ctx context.Context) 
 	f.closers = append(f.closers, name)
 }
 
+func (f *fakeLifecycleApp) AddResourceTimeout(name string, _ time.Duration, closer func(ctx context.Context) error) {
+	f.AddResource(name, closer)
+}
+
 func (f *fakeLifecycleApp) GoBackground(_ string, fn func(ctx context.Context)) {
 	go fn(f.ctx)
 }
@@ -548,6 +556,10 @@ func (f *orderingFakeApp) snapshot() []string {
 func (f *orderingFakeApp) Context() context.Context { return f.ctx }
 
 func (f *orderingFakeApp) AddResource(string, func(context.Context) error) {}
+
+func (f *orderingFakeApp) AddResourceTimeout(name string, _ time.Duration, closer func(context.Context) error) {
+	f.AddResource(name, closer)
+}
 
 func (f *orderingFakeApp) GoBackground(_ string, fn func(ctx context.Context)) {
 	f.log("goBackground")

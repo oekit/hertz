@@ -13,7 +13,6 @@ import (
 	"github.com/oekit/hertz/validatorh"
 	mw "github.com/oekit/middleware"
 	"github.com/oekit/pkg/errors"
-	"github.com/oekit/pkg/pagination"
 )
 
 // defaultIDParam 是路径参数的缺省名字（hertz 缺省路由模板用 ":id"）。
@@ -93,18 +92,11 @@ type Handler[T any, ID comparable, CreateReq, UpdateReq any] struct {
 	// nil 时用缺省解析（见 defaultParseID）。
 	idParser func(string) (ID, error)
 	// sortable 是排序白名单：键为小写别名，值为出 SQL 用的**规范化列名**。
-	// nil 表示按实体类型 T 的字段反射生成（缺省口径，见 [WithSortableColumns] /
-	// [WithSortValidation]）。#165：别名（json 名等）与真列名（gorm column tag
+	// 未显式设置时按实体类型 T 的字段反射生成（缺省口径，见
+	// [WithSortableColumns]）。#165：别名（json 名等）与真列名（gorm column tag
 	// 或蛇形转换）在此解耦——校验查别名，出 SQL 恒用规范化名，用户原文不进
 	// ORDER BY。
 	sortable map[string]string
-	// sortValidation 为 true 时排序列必须命中白名单；false 时只做标识符格式
-	// 校验（全放开，v0.8.14 缺省口径，见 [WithSortValidation]）。
-	sortValidation bool
-	// pageNormalization 为 true 时分页参数归一（v0.9.0 缺省口径：回显的
-	// page/page_size 恒等于 SQL 实际 LIMIT）；false 时保留 v0.8.14 逐字口径
-	// （不归一、缺省不分页，见 [WithPageNormalization]）。
-	pageNormalization bool
 	// defaultPageSize 是 page_size 缺省/非正时生效的每页条数；<=0 用包缺省 20。
 	defaultPageSize int
 	// pageSizeLimit 是每页条数上限；<=0 用包缺省 500。
@@ -123,11 +115,8 @@ type Handler[T any, ID comparable, CreateReq, UpdateReq any] struct {
 	// nil 时按 DefaultRoutes() 布局注册。
 	routes []Route
 	// queryBinder 是 List 查询参数绑定钩子（WithQueryBinder 注入）；
-	// nil 时按 listParamsDisabled 与缺省绑定处理。
+	// nil 时走缺省绑定。
 	queryBinder QueryBinder
-	// listParamsDisabled 为 true 时 List 不绑定任何查询参数
-	// （WithListParams(false)；存量 IDL 契约：忽略分页/排序参数、恒全量返回）。
-	listParamsDisabled bool
 	// idParseErrHandler 是路径参数解析失败的出口钩子（WithIDParseErrorHandler 注入）；
 	// nil 时用缺省出口 badRequest("invalid id")。
 	idParseErrHandler IDParseErrorHandler
@@ -141,18 +130,16 @@ type Handler[T any, ID comparable, CreateReq, UpdateReq any] struct {
 // NewHandler 创建 CRUD Handler。
 func NewHandler[T any, ID comparable, CreateReq, UpdateReq any](svc crud.Service[T, ID, CreateReq, UpdateReq], opts ...HandlerOption[T, ID, CreateReq, UpdateReq]) *Handler[T, ID, CreateReq, UpdateReq] {
 	h := &Handler[T, ID, CreateReq, UpdateReq]{
-		svc:               svc,
-		sortValidation:    true,
-		pageNormalization: true,
-		idParam:           defaultIDParam,
+		svc:     svc,
+		idParam: defaultIDParam,
 	}
 	for _, opt := range opts {
 		opt(h)
 	}
 	// 排序白名单缺省按实体类型 T 的字段反射生成（消费方拿不到实体字段 ⇒
 	// 空集 ⇒ 白名单外的列一律 400）。显式设置过（WithSortableColumns，
-	// 含显式空调用）则保持调用方口径。
-	if h.sortValidation && h.sortable == nil {
+	// 含显式空调用）则保持调用方口径。白名单校验恒开。
+	if h.sortable == nil {
 		h.sortable = entityColumns[T]()
 	}
 	// 路径参数名：未显式指定时按路由模板推导（推导不出回退 "id"）。
@@ -306,27 +293,6 @@ func (h *Handler[T, ID, C, U]) List(ctx context.Context, c *app.RequestContext) 
 	if err != nil {
 		h.fail(ctx, c, err)
 		return
-	}
-
-	// v0.8.14 逐字回显（WithPageNormalization(false) 契约）：信封回显**请求
-	// 原值**，不跟随下游入口归一。gormx v0.11.12（#155）起 crud.Query.Page 会
-	// 在入口把 (1,0) 归一成 (1,20)、超上限钳 500——信封若取 GetPage() 字段即
-	// 回显归一值，兼容档消费者的响应格式会漂。SQL 行为两侧一致（PageRequest
-	// 的 Limit()/Offset() 读时归一历来如此），此处只回填信封回显面：
-	// page/page_size 回显原值、pages 按原值口径（未分页/0 页宽 = 0）。
-	// 仅缺省绑定路径生效——自定义 QueryBinder / WithListParams(false) 的
-	// 语义归各自开关管辖。
-	if !h.pageNormalization && h.queryBinder == nil && !h.listParamsDisabled {
-		page, _ := strconv.Atoi(c.Query("page"))
-		pageSize, _ := strconv.Atoi(c.Query("page_size"))
-		if resp != nil {
-			resp.Page, resp.PageSize = page, pageSize
-			// 页数算式收编 pagination.ComputePages 单源（gormx#248 同款）：
-			// 整数 ceil + int 饱和，替代手写 (total+pageSize-1)/pageSize——
-			// 手写式在 total 极大时溢出回绕成负页数。回显 basis（请求原值、
-			// 未归一化口径）保持不变。
-			resp.Pages = pagination.ComputePages(resp.Total, pageSize)
-		}
 	}
 
 	h.write(ctx, c, OpList, resp)

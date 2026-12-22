@@ -20,8 +20,6 @@ import (
 // 判据（每条都对着 gormx 真实回显逻辑与 pkg/pagination 真实 LIMIT）：
 //   - 缺省请求（无 page/page_size）必须带 LIMIT（不再全表扫描 + 全量序列化）；
 //   - 响应回显的 page/page_size 必须**恒等于** SQL 实际 LIMIT（回显不许说谎）；
-//   - v0.8.14 逐字口径必须可用开关保留（WithPageNormalization(false)）；
-//   - WithListParams(false) 的既有契约不变（忽略参数、恒全量、回显 0）。
 
 // pagingRepo 是最小 crud.Repository 实现：List 用查询自带的分页参数截断，
 // **取值与 gormrepo SQL 层完全一致**（p.Offset()/p.Limit()），并记录最近一次
@@ -325,58 +323,6 @@ func TestList_PageSizeLimit_NotAbovePackageMax(t *testing.T) {
 
 	_, limit, _ := repo.snapshot()
 	assert.DeepEqual(t, pagination.MaxPageSize, limit)
-}
-
-// TestList_PageNormalizationDisabled_KeepsV0814 「保留旧行为」开关：
-// WithPageNormalization(false) 时行为与 v0.8.14 **逐字一致**——
-//   - 缺省请求不分页（SQL 无 LIMIT，回显 0/0/0）；
-//   - page=1&page_size=0 → 回显 page_size=0、pages=0；
-//   - page_size=100000 → 回显 100000（未归一）。
-func TestList_PageNormalizationDisabled_KeepsV0814(t *testing.T) {
-	h, repo := newPagingHandler(t, 1000,
-		WithPageNormalization[Item, int64, CreateItemReq, UpdateItemReq](false))
-	engine := newPagingEngine(t, h, repo)
-
-	// 缺省请求：不分页（q 无 Page ⇒ SQL 无 LIMIT），回显全 0
-	pd := listPage(t, engine, "")
-	assert.DeepEqual(t, 0, pd.Page)
-	assert.DeepEqual(t, 0, pd.PageSize)
-	assert.DeepEqual(t, 0, pd.Pages)
-	assert.DeepEqual(t, 1000, len(pd.Items))
-	_, limit, _ := repo.snapshot()
-	assert.DeepEqual(t, 0, limit)
-
-	// page=1&page_size=0：调了 Page 但不归一 ⇒ 回显 page=1、page_size=0、pages=0
-	pd = listPage(t, engine, "?page=1&page_size=0")
-	assert.DeepEqual(t, 1, pd.Page)
-	assert.DeepEqual(t, 0, pd.PageSize)
-	assert.DeepEqual(t, 0, pd.Pages)
-
-	// page_size=100000：回显未归一的原值（v0.8.14 逐字）
-	pd = listPage(t, engine, "?page_size=100000")
-	assert.DeepEqual(t, 0, pd.Page)
-	assert.DeepEqual(t, 100000, pd.PageSize)
-	assert.DeepEqual(t, 1, pd.Pages)
-}
-
-// TestListParamsDisabled_KeepsZeroEcho WithListParams(false) 的既有契约不变：
-// 忽略 page/page_size/sort、恒全量返回、回显 Page/PageSize 保持 0
-// （不套用新归一口径）。
-func TestListParamsDisabled_KeepsZeroEcho(t *testing.T) {
-	h, repo := newPagingHandler(t, 1000,
-		WithListParams[Item, int64, CreateItemReq, UpdateItemReq](false))
-	engine := newPagingEngine(t, h, repo)
-
-	pd := listPage(t, engine, "?page=2&page_size=10")
-	assert.DeepEqual(t, 0, pd.Page)
-	assert.DeepEqual(t, 0, pd.PageSize)
-	assert.DeepEqual(t, 0, pd.Pages)
-	assert.DeepEqual(t, 1000, len(pd.Items))
-
-	q, limit, _ := repo.snapshot()
-	assert.NotNil(t, q)
-	assert.Nil(t, q.GetPage())
-	assert.DeepEqual(t, 0, limit)
 }
 
 // TestList_InvalidPageParam_400 非法分页值仍逐字 400（口径不变）。

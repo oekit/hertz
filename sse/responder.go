@@ -23,7 +23,7 @@ import (
 // 用法（端点接入 ≤10 行）：
 //
 //	hub := pkgsse.NewHub()
-//	replay := func(after uint64) []pkgsse.Event { return db.EventsAfter(after) }
+//	replay := func(ctx context.Context, after uint64) []pkgsse.Event { return db.EventsAfter(ctx, after) }
 //	resp := sse.NewResponder(hub, replay)
 //	h.GET("/api/v1/task/runs/stream", resp.Serve)
 //
@@ -39,8 +39,9 @@ import (
 // 断开检测口径：Hertz HTTP/1 引擎传给 handler 的 ctx 不随客户端断开取消，
 // 断开由**写失败**发现（每帧/每次心跳都 flush，死连接在下一个心跳间隔内
 // 暴露）——defer cancel 退订，Hub 不留死订阅。也因此本包不设 pkg/sse 的
-// ctx 感知回放入口（NewResponderCtx/ReplayFuncCtx）：handler ctx 不会断开
-// 取消，ctx 感知回放在 Hertz 侧无收益。
+// ctx 感知回放入口：pkg/sse 的 ReplayFunc 唯一形态即收到 handler ctx；原生
+// Hertz 引擎的 handler ctx 不随客户端断开取消，该 ctx 仍原样传入（宿主可
+// 在自己的 ctx 上挂超时/取消）。
 type Responder struct {
 	src       pkgsse.Source
 	replay    pkgsse.ReplayFunc
@@ -122,7 +123,7 @@ func (r *Responder) Serve(ctx context.Context, c *app.RequestContext) {
 
 	// 回放/去重内核与 net/http Responder 共用 ReplaySince + Cursor：
 	// 防御性跳过窗口内乱序/越界帧，游标停在已回放最大 ID。
-	backlog, cur := pkgsse.ReplaySince(cursor, r.replay)
+	backlog, cur := pkgsse.ReplaySince(ctx, cursor, r.replay)
 	for _, e := range backlog {
 		if err := writeEvent(stream, e); err != nil {
 			return

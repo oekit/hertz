@@ -17,13 +17,10 @@ import (
 var sortColumnRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // bindQuery 绑定 List 查询参数：自定义 [QueryBinder] 优先（钩子全权接管绑定，
-// 缺省绑定不执行）；否则按 listParamsDisabled 决定是否走缺省绑定。
+// 缺省绑定不执行）；否则走缺省绑定。
 func (h *Handler[T, ID, C, U]) bindQuery(ctx context.Context, c *app.RequestContext, q *crud.Query) error {
 	if h.queryBinder != nil {
 		return h.queryBinder(ctx, c, q)
-	}
-	if h.listParamsDisabled {
-		return nil
 	}
 	return h.BindDefaultQuery(c, q)
 }
@@ -60,22 +57,11 @@ func (h *Handler[T, ID, C, U]) BindDefaultQuery(c *app.RequestContext, q *crud.Q
 	return nil
 }
 
-// bindPage 绑定分页参数到 q。
-//
-// v0.9.0 缺省（pageNormalization=true）：分页参数先归一（页码缺省 1、
-// 每页条数缺省 20、上限 500，与 pkg/pagination 口径一致），再用**归一后的值**
-// 调 q.Page ⇒ 响应回显的 page/page_size 与 SQL 实际 LIMIT 恒等，且缺省
-// 请求也带 LIMIT（不再全表扫描 + 全量序列化）。
-//
-// v0.8.14 逐字口径（pageNormalization=false，WithPageNormalization(false)）：
-// 仅当 page>0 或 page_size>0 时才调 q.Page，且**不归一**（回显原值）。
+// bindPage 绑定分页参数到 q：分页参数先归一（页码缺省 1、每页条数缺省 20、
+// 上限 500，与 pkg/pagination 口径一致），再用**归一后的值**调 q.Page ⇒
+// 响应回显的 page/page_size 与 SQL 实际 LIMIT 恒等，且缺省请求也带 LIMIT
+// （不再全表扫描 + 全量序列化）。
 func (h *Handler[T, ID, C, U]) bindPage(q *crud.Query, page, pageSize int) {
-	if !h.pageNormalization {
-		if page > 0 || pageSize > 0 {
-			q.Page(page, pageSize)
-		}
-		return
-	}
 	q.Page(h.normalizePage(page), h.normalizePageSize(pageSize))
 }
 
@@ -115,8 +101,7 @@ func (h *Handler[T, ID, C, U]) normalizePageSize(pageSize int) int {
 // 列名必须匹配 sortColumnRe；提供白名单时列名（不区分大小写）必须命中
 // 别名，且返回值用白名单的**规范化列名**（#165）而非用户原文——别名
 // （如 json 名 "displayName"）与真列名（"display_name"）就此解耦，出
-// SQL 的恒是 DB 里存在的列。白名单为 nil（WithSortValidation(false)）时
-// 保留 v0.8.14 口径：用户原文透传（只做标识符正则校验）。
+// SQL 的恒是 DB 里存在的列。白名单校验恒开（nil 白名单等价空白名单：全部拒绝）。
 func parseSortParam(seg string, allowlist map[string]string) (string, error) {
 	fields := strings.Fields(seg)
 	if len(fields) == 0 || len(fields) > 2 {
@@ -126,13 +111,11 @@ func parseSortParam(seg string, allowlist map[string]string) (string, error) {
 	if !sortColumnRe.MatchString(col) {
 		return "", errors.NewBadRequestError("invalid sort column: " + col)
 	}
-	if allowlist != nil {
-		canon, ok := allowlist[strings.ToLower(col)]
-		if !ok {
-			return "", errors.NewBadRequestError("column not sortable: " + col)
-		}
-		col = canon
+	canon, ok := allowlist[strings.ToLower(col)]
+	if !ok {
+		return "", errors.NewBadRequestError("column not sortable: " + col)
 	}
+	col = canon
 	if len(fields) == 2 {
 		switch strings.ToUpper(fields[1]) {
 		case "ASC", "DESC":

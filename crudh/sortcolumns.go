@@ -256,11 +256,7 @@ func gormSkipField(tag string) bool {
 	return false
 }
 
-// sortAllowlist 返回当前生效的排序列白名单（别名 → 规范化列名）；nil 表示
-// 不做白名单校验（全放开，仅标识符格式校验）。见 [WithSortValidation]。
+// sortAllowlist 返回当前生效的排序列白名单（别名 → 规范化列名）。
 func (h *Handler[T, ID, C, U]) sortAllowlist() map[string]string {
-	if !h.sortValidation {
-		return nil
-	}
 	return h.sortable
 }

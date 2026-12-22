@@ -30,9 +30,9 @@
 //     实际 LIMIT（此前：无分页参数 ⇒ 无 LIMIT ⇒ 全表扫描 + 全量序列化；
 //     page_size 超限时 SQL 封顶 500 而响应回显未归一的原值，前端算出的页数
 //     与实收数据矛盾）。
-//     迁移位：WithPageNormalization(false) 回到 v0.8.14 逐字口径；
-//     WithListParams(false) 的既有契约不变（忽略参数、恒全量、回显 0）。
 //     可配置缺省/上限：WithDefaultPageSize(n) / WithPageSizeLimit(n)。
+//     v0.2.0 起删除 WithPageNormalization(false) 与 WithListParams(false)
+//     旧行为开关——归一恒开（需要忽略缺省查询参数请用 WithQueryBinder 自定义钩子）。
 //   - 排序列白名单：缺省按实体类型 T 的字段反射生成，候选列名与 DB 真实
 //     列名对齐（gorm column tag 或 NamingStrategy 蛇形转换，json tag 名作为
 //     别名放行），出 SQL 恒用规范化列名而非用户原文（#165）⇒ 白名单外的列
@@ -40,15 +40,14 @@
 //     ORDER BY，列不存在时 DB 报错 ⇒ 5xx；v0.9.0~v0.10.6 的白名单收 Go
 //     字段名小写，无 column tag 字段的蛇形真列名与之脱节，按 json 名排序
 //     依旧 5xx）。
-//     迁移位：WithSortValidation(false) 回到 v0.8.14 的「任意标识符列可排序」。
+//     v0.2.0 起删除 WithSortValidation(false)——白名单校验恒开。
 //
 // 路径参数名：缺省 "id" 不变；未显式设置时按路由模板首个 ":param" 推导
 // （推导不出回退 "id"），显式设置用 WithIDParam(name)。
 //
 // Op 语义扩展点（issue #101）：三处写死的对外语义改为可注入，缺省逐字不变：
 //
-//   - WithQueryBinder / WithListParams：List 查询参数绑定可替换 / 可关
-//     （关掉后忽略 page/page_size/sort，恒全量返回，对齐存量 IDL 契约）；
+//   - WithQueryBinder：List 查询参数绑定可替换（自定义钩子全权接管绑定）；
 //   - WithIDParseErrorHandler：路径参数解析失败的出口可定制（IDParseErrorPassthrough
 //     让解析器自带错误即出口，映射交 WithErrMapper）；
 //   - WithDeleteFoundPolicy / WithDeleteCascade：Delete 的 found 口径可配

@@ -41,10 +41,10 @@ level 与标记不一致 / 标记缺失或重复 / 表格劈叉 ⇒ 红）。
 | 根模块 | `metrics` | Experimental | v0.5.1 | Prometheus /metrics 端点（gzip/OpenMetrics 协商透传） |
 | 根模块 | `nns` | Experimental | v0.5.1 | NNS 到 Hertz 的 Registry/Resolver/InstanceWatcher 适配 |
 | 根模块 | `registry` | Experimental | v0.5.1 | ekit registry 抽象到 Hertz 的适配（注册/发现/实例转换） |
-| 根模块 | `sse` | Experimental | v0.5.1 | SSE 流式推送（官方 protocol/sse 并发安全封装，pkg/sse 单源薄壳） |
+| 根模块 | `sse` | Experimental | v0.21.0 | SSE 流式推送（官方 protocol/sse 并发安全封装，pkg/sse 单源薄壳） |
 | 根模块 | `transportx` | Experimental | v0.6.0 | RequestContext → core/transport 适配（hertzbridge 薄委托） |
 | 根模块 | `versionh` | Experimental | v0.5.1 | 构建版本 HTTP 端点（Handler / BuildVersionResp） |
-| crudh | `.` | Experimental | v0.1.0 | 通用 CRUD HTTP Handler（gormx/crud 数据层的 Hertz 适配） |
+| crudh | `.` | Experimental | v0.2.0 | 通用 CRUD HTTP Handler（gormx/crud 数据层的 Hertz 适配） |
 | health/redischeck | `.` | Experimental | v0.1.0 | Redis 健康检查器（go-redis 适配，依赖隔离嵌套模块） |
 | hertzotel | `.` | Experimental | v0.1.0 | OTel tracing 集成（server/client，成对入口 NewServerTracing） |
 | hertztracer | `.` | Experimental | v0.1.0 | OpenTracing tracing 集成（jaeger/zipkin 旧生态） |
