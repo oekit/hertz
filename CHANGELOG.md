@@ -1,3 +1,7 @@
+## [v0.22.1] — 2026-12-23
+
+- fix(health): NewHealthHandler 过滤 nil Checker 并保证每个 checker 恰好投递一次结果，修复 WithCheckTimeout(0) 下挂死
+
 ## [v0.22.0] — 2026-12-22
 
 - fix(adaptor): StaticFSHandler 在 prefix 目录不存在/非目录时构造期 panic（点名缺失目录并列 embed 根条目），不再静默回退 embed 根
