@@ -14,6 +14,7 @@ package adaptor
 
 import (
 	"embed"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"strings"
@@ -47,11 +48,16 @@ func HertzHandlerFunc(h http.HandlerFunc) app.HandlerFunc {
 //
 // 前缀解析规则(2026-09-05 复审修复:原实现 fs.Sub(efs, "/static") 被
 // fs.ValidPath 拒绝前导斜杠 → 永远 404;且无 StripPrefix,子 FS 双重前缀):
-//   - embed 根下存在同名目录(trim 斜杠后,如 "static"):以该目录为根;
-//   - 否则以 embed 根为根(官方 http-adaptor 教程模式:FileServer 直接
-//     解析完整路径,前缀目录在 embed 内部)。
+//   - prefix 非空(trim 斜杠后,如 "static")：embed 根下必须存在同名目录，
+//     以该目录为根并剥离 URL 前缀（FileServer 只看到前缀后的子路径）；
+//     目录缺失/不是目录时**构造期 panic**（fail-fast，对齐
+//     NativeStaticSPAHandler 入口校验风格，panic 文案点名缺失目录并列出
+//     embed 根条目）；
+//   - prefix 为空：以 embed 根为根直接托管（不再剥离前缀）。
 //
-// 两种情况都做 StripPrefix:FileServer 只看到前缀后的子路径。
+// 2026-12 深挖修复：此前 prefix 非空但 embed 根下无同名目录时静默回退到
+// 「embed 根为服务根 + StripPrefix」，请求被映射到错误层级、表现为大面积
+// 404 却无任何启动期信号。现在与 NativeStaticSPAHandler 一样构造期暴露。
 //
 // 官方依据:https://www.cloudwego.io/zh/docs/hertz/tutorials/basic-feature/http-adaptor/
 // 例子:
@@ -64,26 +70,26 @@ func HertzHandlerFunc(h http.HandlerFunc) app.HandlerFunc {
 // NativeStaticFSHandler。
 func StaticFSHandler(prefix string, efs embed.FS) app.HandlerFunc {
 	root := strings.Trim(prefix, "/")
-	var core http.Handler
-	if root != "" {
-		// fs.Sub 不检查目录是否存在(只查 ValidPath,缺失时静默包一个空
-		// subFS → 全部 404),必须显式 Stat 确认同名目录真实存在
-		if st, serr := fs.Stat(efs, root); serr == nil && st.IsDir() {
-			if sub, err := fs.Sub(efs, root); err == nil {
-				// embed 根下存在同名目录:以该目录为根
-				core = http.FileServer(http.FS(sub))
-			}
-		}
+	if root == "" {
+		// prefix 为空：embed 根即服务根
+		return adaptor.HertzHandler(http.FileServer(http.FS(efs)))
 	}
-	if core == nil {
-		// 官方教程模式:embed 根即服务根,完整路径(含前缀目录)由
-		// FileServer 解析
-		core = http.FileServer(http.FS(efs))
+	// fs.Sub 不检查目录是否存在(只查 ValidPath,缺失时静默包一个空
+	// subFS → 全部 404),必须显式 Stat 确认同名目录真实存在。
+	// 缺失的失效形态是「每个请求都 404、日志一个字都没有」——构造期
+	// fail-fast，panic 列出 embed 根条目直接指出该改哪一层（对齐
+	// NativeStaticSPAHandler 的 ensureSPAIndex）。
+	if st, serr := fs.Stat(efs, root); serr != nil || !st.IsDir() {
+		panic(fmt.Sprintf("adaptor: StaticFSHandler 在 embed.FS 根下找不到前缀目录 %q%s"+
+			"——prefix 非空时 embed 内必须有同名目录（如 //go:embed static/* 对应 prefix \"/static\"）；"+
+			"若要直接托管 embed 根请传 prefix=\"\"",
+			root, spaRootHint(efs)))
 	}
-	if root != "" {
-		core = http.StripPrefix("/"+root, core)
+	sub, err := fs.Sub(efs, root)
+	if err != nil {
+		panic(fmt.Sprintf("adaptor: StaticFSHandler 无法以 embed 目录 %q 为服务根: %v", root, err))
 	}
-	return adaptor.HertzHandler(core)
+	return adaptor.HertzHandler(http.StripPrefix("/"+root, http.FileServer(http.FS(sub))))
 }
 
 // StaticDirHandler 用本地目录提供静态资源服务。开发模式(dev)用,

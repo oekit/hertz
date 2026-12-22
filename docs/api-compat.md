@@ -33,7 +33,7 @@ level 与标记不一致 / 标记缺失或重复 / 表格劈叉 ⇒ 红）。
 | 模块 | 包 | 级别 | since | 说明 |
 |---|---|---|---|---|
 | 根模块 | `.`（根包） | Experimental | v0.5.1 | RunServer 生命周期编排 + hlog→logx 日志桥（Hertz 集成入口） |
-| 根模块 | `adaptor` | Experimental | v0.5.1 | net/http 生态接入 Hertz（FileServer/embed/websocket + NativeStatic 族） |
+| 根模块 | `adaptor` | Experimental | v0.22.0 | net/http 生态接入 Hertz（FileServer/embed/websocket + NativeStatic 族；v0.22.0 起 StaticFSHandler 缺失前缀目录构造期 panic） |
 | 根模块 | `chainmw` | Experimental | v0.6.0 | core/chain 中间件栈接入 Hertz（Wrap / FromHertz） |
 | 根模块 | `clientip` | Experimental | v0.8.4 | 客户端 IP 解析适配（采信判定交 pkg/convert 单源） |
 | 根模块 | `governance` | Experimental | v0.5.1 | gov.Store → Hertz 治理中间件（govhertz 限流/超时） |
@@ -69,8 +69,10 @@ Experimental；有下游接手或接口面冻结时再逐包评估转 Stable（�
   不重置承诺起点），故逐包取「该包首次落地的已发布版本」——
   `git log --diff-filter=A -- <包目录>` 取首提交，`git tag --contains` 过滤
   顶层 `vX.Y.Z` 取首现 tag。本仓 git 历史始于 v0.5.1 init 提交（ekit 时代更早
-  历史不在本仓版本线内），故 v0.5.1 落地的 8 包记 v0.5.1，v0.6.0 立包的
-  chainmw / transportx 记 v0.6.0，v0.8.4 立包的 clientip 记 v0.8.4。
+  历史不在本仓版本线内），故 v0.5.1 落地的 7 包记 v0.5.1（adaptor 因 v0.22.0 公告
+  breaking——StaticFSHandler 缺前缀目录改构造期 panic——按口径前移），
+  v0.6.0 立包的 chainmw / transportx 记 v0.6.0，v0.8.4 立包的 clientip
+  记 v0.8.4。
 - **嵌套模块 6 包**：按版本线归属取各自 `<rel>/vX.Y.Z` 首发版——
   crudh / validatorh / health/redischeck 自根 v0.15.0 train（2026-11-29）、
   hertzotel / hertztracer / render 自根 v0.19.0 train（2026-12-02）嵌套化首发，
