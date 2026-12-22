@@ -25,17 +25,17 @@ require (
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/authx v0.20.0 // indirect
+	github.com/oekit/authx v0.22.0 // indirect
 	github.com/oekit/bootstrap v0.9.2 // indirect
-	github.com/oekit/concurrency v0.52.0 // indirect
-	github.com/oekit/core v0.23.1 // indirect
+	github.com/oekit/concurrency v0.53.0 // indirect
+	github.com/oekit/core v0.24.0 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
-	github.com/oekit/logx v0.16.0 // indirect
-	github.com/oekit/metrics v0.5.0 // indirect
-	github.com/oekit/middleware v0.32.0 // indirect
-	github.com/oekit/pkg v0.85.0 // indirect
-	github.com/oekit/registry v0.11.5 // indirect
-	github.com/oekit/tracing v0.8.0 // indirect
+	github.com/oekit/logx v0.17.0 // indirect
+	github.com/oekit/metrics v0.6.0 // indirect
+	github.com/oekit/middleware v0.33.0 // indirect
+	github.com/oekit/pkg v0.86.0 // indirect
+	github.com/oekit/registry v0.12.0 // indirect
+	github.com/oekit/tracing v0.9.0 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect

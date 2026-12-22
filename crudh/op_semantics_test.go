@@ -67,28 +67,7 @@ func (s *spyItemService) snapshot() (listCalls int, deleteCalls int, q *crud.Que
 	return s.listCalls, s.deleteCalls, s.lastQuery, append([]string(nil), s.events...)
 }
 
-// --- 缺口①：List 查询参数绑定可关 / 可自定义 ---
-
-// TestListParamsDisabled_IgnoresQueryParams 缺口①判据：查询参数绑定可关——
-// WithListParams(false) 后非法分页/排序参数不再 400，且查询不带分页与排序
-// （存量 IDL BindAndValidate 契约：忽略这些参数、恒全量返回）。
-func TestListParamsDisabled_IgnoresQueryParams(t *testing.T) {
-	svc := newSpyItemService()
-	h := NewHandler[Item, int64, CreateItemReq, UpdateItemReq](svc,
-		WithListParams[Item, int64, CreateItemReq, UpdateItemReq](false))
-	engine := newEngineWith(t, h, "/items")
-
-	w := doJSON(t, engine, consts.MethodGet, "/api/items?page=x&page_size=y&sort="+"(SELECT 1)", "")
-	assert.DeepEqual(t, consts.StatusOK, w.Code)
-	assert.DeepEqual(t, 0, decodeEnvelope(t, w).Code)
-
-	listCalls, _, q, _ := svc.snapshot()
-	assert.DeepEqual(t, 1, listCalls)
-	assert.NotNil(t, q)
-	assert.Nil(t, q.GetPage())
-	assert.DeepEqual(t, 0, len(q.Spec().Orders))
-	assert.DeepEqual(t, 0, len(q.Spec().Conds))
-}
+// --- 缺口①：List 查询参数绑定可自定义 ---
 
 // TestListDefaultBinding_Unchanged 缺口①判据（缺省兼容）：未配置时仍绑定
 // page/page_size/sort，非法分页值仍逐字 400。

@@ -17,7 +17,6 @@ import (
 //
 // v0.9.0 缺省：白名单按实体类型 T 的字段反射生成 ⇒ 白名单外的列 → 400
 // "invalid sort parameter"（逐字沿用历史文案）。
-// 保留旧行为：WithSortValidation(false) ⇒ 全放开（只做标识符正则）。
 
 // sortEntity 覆盖白名单反射的各类列名来源。
 type sortEntity struct {
@@ -102,22 +101,6 @@ func TestList_SortEntityColumns_Allowed(t *testing.T) {
 		w := doJSON(t, engine, consts.MethodGet, "/api/items?sort="+s, "")
 		if w.Code != consts.StatusOK {
 			t.Errorf("sort=%q: expected 200, got %d body=%s", s, w.Code, w.Body.String())
-		}
-	}
-}
-
-// TestList_SortValidationDisabled_AllowsAnyIdentifier WithSortValidation(false)
-// 时任意标识符列放行。
-func TestList_SortValidationDisabled_AllowsAnyIdentifier(t *testing.T) {
-	svc := newMockItemService()
-	h := NewHandler[Item, int64, CreateItemReq, UpdateItemReq](svc,
-		WithSortValidation[Item, int64, CreateItemReq, UpdateItemReq](false))
-	engine := newEngineWith(t, h, "/items")
-
-	for _, s := range []string{"nosuchcolumn", "password", "id desc"} {
-		w := doJSON(t, engine, consts.MethodGet, "/api/items?sort="+s, "")
-		if w.Code != consts.StatusOK {
-			t.Errorf("sort=%q: expected 200 (validation off), got %d", s, w.Code)
 		}
 	}
 }

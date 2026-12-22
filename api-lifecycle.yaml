@@ -101,8 +101,8 @@ packages:
     reason: ekit registry 抽象到 Hertz 的适配（NewRegistry / NewResolver / InstancesToHertz）。实测下游 0 个仓 0 处 import。v0.11.5 nil Registrar 构造期 fail-fast、v0.12.7 探活/预算收编 sdbridge 与 instancewatcher 单源（行为与导出面不变）、v0.13.0 With* 选项 additive、v0.19.1 直连 Registry 薄壳化签名零变化。零消费 ⇒ Experimental。
   - pkg: sse
     level: Experimental
-    since: v0.5.1
-    reason: SSE 流式推送（官方 protocol/sse 的并发安全封装，pkg/sse 单源薄壳）。实测下游 0 个仓 0 处 import。v0.16.0 公告 BREAKING（ResponderOption 收编为 pkgsse.ResponderOption 别名，模块图面，清单首发前）；v0.12.4 游标/回放内核改消费 pkg 单源，去重/非法游标 400/慢消费者断流语义与 net/http 侧一致。零消费 ⇒ Experimental。
+    since: v0.21.0
+    reason: SSE 流式推送（官方 protocol/sse 的并发安全封装，pkg/sse 单源薄壳）。实测下游 0 个仓 0 处 import。v0.16.0 公告 BREAKING（ResponderOption 收编为 pkgsse.ResponderOption 别名，模块图面，清单首发前）；v0.12.4 游标/回放内核改消费 pkg 单源，去重/非法游标 400/慢消费者断流语义与 net/http 侧一致。v0.21.0：随 pkg v0.86.0 pkg/sse ctx-only 收口——ReplayFunc 改为 ctx 感知签名、ReplaySince 收到 handle ctx。零消费 ⇒ Experimental。
   - pkg: transportx
     level: Experimental
     since: v0.6.0
