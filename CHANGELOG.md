@@ -1,3 +1,7 @@
+## [v0.22.2] — 2026-12-24
+
+- fix(health): health/versionh 自写信封显式调用 mw.SkipResponseWrap，middleware v0.34 下不再被 ResponseMiddleware 二次包壳（#543）
+
 ## [v0.22.1] — 2026-12-23
 
 - fix(health): NewHealthHandler 过滤 nil Checker 并保证每个 checker 恰好投递一次结果，修复 WithCheckTimeout(0) 下挂死
