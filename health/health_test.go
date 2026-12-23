@@ -16,6 +16,7 @@ import (
 	pkgerrors "github.com/oekit/pkg/errors"
 
 	"github.com/oekit/hertz/versionh"
+	mw "github.com/oekit/middleware"
 	"github.com/oekit/tracing/traceid"
 )
 
@@ -894,5 +895,81 @@ func TestRegisterHealthRoutes_VersionUsesVersionh(t *testing.T) {
 	}
 	if data.Version == "" {
 		t.Error("expected non-empty version from versionh.Handler")
+	}
+}
+
+// TestRegisterHealthRoutes_UnderResponseMiddleware 回归（hertz#543）：
+// middleware v0.34+ 的 ResponseMiddleware 删除了「顶层含 code 即跳过」的
+// JSON 嗅探，/ping /health /buildVersion 的自写信封必须显式 SkipResponseWrap，
+// 否则响应会被二次包壳（外层 code=0/data 里再嵌一份完整信封）。
+func TestRegisterHealthRoutes_UnderResponseMiddleware(t *testing.T) {
+	h := server.New(server.WithHostPorts("127.0.0.1:0"))
+	h.Use(mw.ResponseMiddleware())
+	RegisterHealthRoutes(h, WithCheckers(NamedChecker("ok", func(context.Context) error { return nil })))
+
+	cases := []struct {
+		path    string
+		message string
+		check   func(t *testing.T, data json.RawMessage)
+	}{
+		{
+			path:    "/ping",
+			message: "pong",
+			check: func(t *testing.T, data json.RawMessage) {
+				if string(data) != "null" {
+					t.Errorf("/ping data = %s, want null", data)
+				}
+			},
+		},
+		{
+			path:    "/health",
+			message: "success",
+			check: func(t *testing.T, data json.RawMessage) {
+				var hd HealthData
+				if err := json.Unmarshal(data, &hd); err != nil {
+					t.Fatalf("unmarshal /health data: %v (data=%s)", err, data)
+				}
+				if hd.Status != StatusOK {
+					t.Errorf("/health data.status = %q, want %q", hd.Status, StatusOK)
+				}
+				if len(hd.Checks) != 1 || hd.Checks[0].Name != "ok" {
+					t.Errorf("/health data.checks = %+v, want single ok checker", hd.Checks)
+				}
+			},
+		},
+		{
+			path:    "/buildVersion",
+			message: "ok",
+			check: func(t *testing.T, data json.RawMessage) {
+				var bv versionh.BuildVersionResp
+				if err := json.Unmarshal(data, &bv); err != nil {
+					t.Fatalf("unmarshal /buildVersion data: %v (data=%s)", err, data)
+				}
+				if bv.StartTime == "" || bv.Uptime == "" {
+					t.Errorf("/buildVersion data = %+v, want startTime/uptime populated", bv)
+				}
+			},
+		},
+	}
+	for _, tc := range cases {
+		resp := ut.PerformRequest(h.Engine, consts.MethodGet, tc.path, nil).Result()
+		if resp.StatusCode() != consts.StatusOK {
+			t.Errorf("GET %s = %d, want 200", tc.path, resp.StatusCode())
+		}
+		e := mustUnmarshalEnvelope(t, resp.Body())
+		if e.Message != tc.message {
+			t.Errorf("GET %s message = %q, want %q (body=%s)", tc.path, e.Message, tc.message, resp.Body())
+		}
+		// 二次包壳判据：data 若仍是完整信封会含 "code" 字段；内层真实载荷不应是信封。
+		var nested map[string]json.RawMessage
+		if err := json.Unmarshal(e.Data, &nested); err == nil {
+			if _, wrapped := nested["code"]; wrapped {
+				t.Errorf("GET %s double wrapped: data contains inner code field (body=%s)", tc.path, resp.Body())
+			}
+			if _, wrapped := nested["trace_id"]; wrapped {
+				t.Errorf("GET %s double wrapped: data contains inner trace_id field (body=%s)", tc.path, resp.Body())
+			}
+		}
+		tc.check(t, e.Data)
 	}
 }

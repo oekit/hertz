@@ -95,6 +95,7 @@ import (
 	"github.com/oekit/concurrency/async"
 	"github.com/oekit/hertz/versionh"
 	"github.com/oekit/logx"
+	mw "github.com/oekit/middleware"
 	"github.com/oekit/pkg/errors"
 	"github.com/oekit/tracing/traceid"
 )
@@ -282,6 +283,9 @@ func traceIDFrom(c *app.RequestContext) string {
 // 仅返回 200 表示进程存活，不做任何依赖检查。
 // 适用于 K8s liveness probe。
 func PingHandler(ctx context.Context, c *app.RequestContext) {
+	// 自写信封：显式标记跳过 ResponseMiddleware 包壳（middleware v0.34+
+	// 已删除「顶层含 code 即跳过」的 JSON 嗅探，不标记会被二次包壳，#543）。
+	mw.SkipResponseWrap(c)
 	c.JSON(consts.StatusOK, response{
 		Code: 0, Data: nil, Message: "pong", TraceID: traceIDFrom(c),
 	})
@@ -469,6 +473,8 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 			Status: status,
 		}
 
+		// 自写信封：显式标记跳过 ResponseMiddleware 包壳（#543）。
+		mw.SkipResponseWrap(c)
 		if status != StatusError {
 			// ok 与 degraded 都保持就绪（HTTP 200）；degraded 时 data.status
 			// 供告警系统识别软依赖问题，不触发摘流。
