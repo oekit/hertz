@@ -37,6 +37,9 @@ func Handler(ctx context.Context, c *app.RequestContext) {
 	// 不再手写 map[string]any 的随机键序，调用方无需手写解码）。
 	// ⚠️ 对外 JSON 契约保持不变：message 仍为 "ok"（非 mw.SuccessResp 的
 	// "success"），trace_id 仍取 traceid.Key（与 hmw.FromRequestContext 同源）。
+	// 自写信封：显式标记跳过 ResponseMiddleware 包壳（middleware v0.34+
+	// 删除了 JSON 嗅探，不标记会被二次包壳，#543）。
+	mw.SkipResponseWrap(c)
 	c.JSON(consts.StatusOK, mw.Response{
 		Code:    0,
 		Message: "ok",
