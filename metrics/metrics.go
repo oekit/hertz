@@ -32,6 +32,7 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/server"
+	"github.com/cloudwego/hertz/pkg/protocol"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	dto "github.com/prometheus/client_model/go"
@@ -117,8 +118,8 @@ func MetricsHandler(opts ...HandlerOption) app.HandlerFunc {
 // gatherer 为 nil 属构造期配置错误：直接 panic（fail-fast，与 nns.NewRegistry
 // 等本仓口径一致），绝不让 nil 解引用推迟到每个请求上崩。
 //
-// 客户端的 Accept-Encoding / Accept 头会透传给 promhttp，
-// 使 gzip 压缩协商与 OpenMetrics 格式协商正常生效。
+// 全部请求头透传给 promhttp（多值头逐值保留）：gzip 压缩协商与
+// OpenMetrics 格式协商按整头集合判定，不再只带两个白名单头。
 func MetricsHandlerFor(gatherer prometheus.Gatherer) app.HandlerFunc {
 	if gatherer == nil {
 		panic("hertz/metrics: MetricsHandlerFor requires non-nil gatherer")
@@ -131,15 +132,24 @@ func MetricsHandlerFor(gatherer prometheus.Gatherer) app.HandlerFunc {
 			c.AbortWithStatus(500)
 			return
 		}
-		// promhttp 依据请求头做 gzip 与 OpenMetrics 协商；
-		// 合成请求不带透传则永远退化为未压缩的旧文本格式。
-		for _, key := range []string{"Accept-Encoding", "Accept"} {
-			if v := c.Request.Header.Peek(key); len(v) > 0 {
-				req.Header.Set(key, string(v))
-			}
-		}
+		forwardRequestHeaders(req, &c.Request)
 		httpHandler.ServeHTTP(writer, req)
 	}
+}
+
+// forwardRequestHeaders 请求头**全量**透传（此前只带 Accept-Encoding/Accept
+// 两个）：promhttp 的 gzip/OpenMetrics 协商按请求头判定，内容协商保真要求
+// 整个头集合可见；逐值 Add 保留多值头（与响应侧 #176 同纪律）。
+//
+// 为什么不走 hertz 官方 adaptor.HertzHandler（API 采纳度审计建议项）：它的
+// 兼容写路径触底网络连接（resp/chunkedBodyWriter），在 ut.PerformRequest
+// 测试环境（不设真实连接）下 panic——本仓与消费方的 /metrics 测试形态全建
+// 在 ut 上；且桥的响应侧已带 #176 多值头修复（上游 HertzHandler 语义等价）。
+// 上游修复 ut 兼容后可重新评估收编。
+func forwardRequestHeaders(req *http.Request, r *protocol.Request) {
+	r.Header.VisitAll(func(k, v []byte) {
+		req.Header.Add(string(k), string(v))
+	})
 }
 
 // unionGatherer 合并主/额外 Gatherer 的抓取面（#298）。
