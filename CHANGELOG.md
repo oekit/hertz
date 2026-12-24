@@ -1,3 +1,8 @@
+## [v0.22.3] — 2026-12-24
+
+- - fix(metrics): /metrics 桥的请求头全量透传给 promhttp（此前只带 Accept-Encoding/Accept 两个白名单头——内容协商按整头集合判定）；为什么暂不收编官方 adaptor.HertzHandler 见桥内注释（ut 测试环境 panic + 响应侧 #176 修复已在本桥）
+- refactor(health): traceIDFrom 单源收编 hmw.FromRequestContext（同构第三副本）
+
 ## [v0.22.2] — 2026-12-24
 
 - fix(health): health/versionh 自写信封显式调用 mw.SkipResponseWrap，middleware v0.34 下不再被 ResponseMiddleware 二次包壳（#543）
