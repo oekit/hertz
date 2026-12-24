@@ -33,7 +33,7 @@ require (
 	github.com/oekit/logx v0.19.0 // indirect
 	github.com/oekit/metrics v0.8.0 // indirect
 	github.com/oekit/middleware v0.34.1 // indirect
-	github.com/oekit/pkg v0.89.1 // indirect
+	github.com/oekit/pkg v0.90.0 // indirect
 	github.com/oekit/registry v0.12.1 // indirect
 	github.com/oekit/tracing v0.11.0 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
