@@ -1,3 +1,7 @@
+## [validatorh/v0.2.0] — 2026-12-25
+
+- - feat: EngineOption 引擎级校验器接线——authx/validator（validate tag）经 hertz v0.10.6 现役入口 WithCustomValidatorFunc 注到引擎层，绕开 helper 的裸绑定调用点统一 validate tag 口径与 authx 结构化错误；helper 显式两步保持不变（ut 不经引擎 binder，语义接线无关）。⚠ 实测踩中并钉住的接口契约陷阱：MakeValidatorFunc 闭包传 ValidateStruct 的是 reflect.Value 装箱——不解箱则校验打在空壳上恒通过（required 漏报）
+
 ## [v0.22.3] — 2026-12-24
 
 - - fix(metrics): /metrics 桥的请求头全量透传给 promhttp（此前只带 Accept-Encoding/Accept 两个白名单头——内容协商按整头集合判定）；为什么暂不收编官方 adaptor.HertzHandler 见桥内注释（ut 测试环境 panic + 响应侧 #176 修复已在本桥）
