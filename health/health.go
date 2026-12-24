@@ -83,7 +83,6 @@ package health
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"sync"
 	"time"
 
@@ -96,8 +95,8 @@ import (
 	"github.com/oekit/hertz/versionh"
 	"github.com/oekit/logx"
 	mw "github.com/oekit/middleware"
+	"github.com/oekit/middleware/hmw"
 	"github.com/oekit/pkg/errors"
-	"github.com/oekit/tracing/traceid"
 )
 
 // HealthChecker 健康检查函数类型。
@@ -269,16 +268,6 @@ type response struct {
 	TraceID string `json:"trace_id"` // 链路追踪 ID，贯穿请求日志，用于问题排查
 }
 
-// traceIDFrom 提取请求上下文中的 trace_id。
-// 与 hmw.FromRequestContext 行为一致（trace_id 由
-// hmw.Middleware 注入 RequestContext），返回空串表示未注册中间件。
-func traceIDFrom(c *app.RequestContext) string {
-	if v, exists := c.Get(traceid.Key); exists {
-		return fmt.Sprintf("%v", v)
-	}
-	return ""
-}
-
 // PingHandler 返回存活探针 handler。
 // 仅返回 200 表示进程存活，不做任何依赖检查。
 // 适用于 K8s liveness probe。
@@ -287,7 +276,7 @@ func PingHandler(ctx context.Context, c *app.RequestContext) {
 	// 已删除「顶层含 code 即跳过」的 JSON 嗅探，不标记会被二次包壳，#543）。
 	mw.SkipResponseWrap(c)
 	c.JSON(consts.StatusOK, response{
-		Code: 0, Data: nil, Message: "pong", TraceID: traceIDFrom(c),
+		Code: 0, Data: nil, Message: "pong", TraceID: hmw.FromRequestContext(c),
 	})
 }
 
@@ -483,11 +472,11 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 				msg = "service degraded"
 			}
 			c.JSON(consts.StatusOK, HealthResponse{
-				Code: 0, Data: data, Message: msg, TraceID: traceIDFrom(c),
+				Code: 0, Data: data, Message: msg, TraceID: hmw.FromRequestContext(c),
 			})
 		} else {
 			c.JSON(consts.StatusServiceUnavailable, HealthResponse{
-				Code: 503, Data: data, Message: "service unhealthy", TraceID: traceIDFrom(c),
+				Code: 503, Data: data, Message: "service unhealthy", TraceID: hmw.FromRequestContext(c),
 			})
 			c.Abort()
 		}

@@ -13,6 +13,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/app/server"
 	"github.com/cloudwego/hertz/pkg/common/test/assert"
 	"github.com/cloudwego/hertz/pkg/common/ut"
+	"github.com/cloudwego/hertz/pkg/protocol"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
@@ -364,4 +365,34 @@ func TestWithExtraGatherers_NilPanics(t *testing.T) {
 		}
 	}()
 	_ = MetricsHandler(WithExtraGatherers(nil))
+}
+
+// TestForwardRequestHeaders 全量请求头透传回归：此前只带 Accept-Encoding/
+// Accept 两个白名单头——promhttp 的协商按整头集合判定。多值头逐值保留
+// （与响应侧 #176 同纪律）；hertz 侧 Host/ContentLength 等伪头由 VisitAll
+// 的真实头集合决定（ut 构造的请求只有显式设置的头）。
+func TestForwardRequestHeaders(t *testing.T) {
+	req := http.Request{Header: make(http.Header)} // 与桥内 NewRequestWithContext 的初始化同态
+	r := protocol.AcquireRequest()
+	defer protocol.ReleaseRequest(r)
+	r.SetRequestURI("/metrics")
+	r.Header.Set("Accept-Encoding", "gzip")
+	r.Header.Set("Accept", "application/openmetrics-text")
+	r.Header.Set("X-Probe", "one")
+	r.Header.Set("X-Probe-2", "two")
+
+	forwardRequestHeaders(&req, r)
+
+	if got := req.Header.Get("Accept-Encoding"); got != "gzip" {
+		t.Errorf("Accept-Encoding = %q, want gzip", got)
+	}
+	if got := req.Header.Get("Accept"); got != "application/openmetrics-text" {
+		t.Errorf("Accept = %q", got)
+	}
+	if got := req.Header.Get("X-Probe"); got != "one" {
+		t.Errorf("X-Probe = %q, want one", got)
+	}
+	if got := req.Header.Get("X-Probe-2"); got != "two" {
+		t.Errorf("X-Probe-2 = %q, want two", got)
+	}
 }
