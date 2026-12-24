@@ -7,7 +7,7 @@ go 1.26.0
 // 依赖 hertz 根的 health 包（Degraded 软依赖口径），replace 供本地/CI 联编。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/hertz v0.22.1
+	github.com/oekit/hertz v0.22.2
 	github.com/redis/go-redis/v9 v9.24.1
 )
 
@@ -33,7 +33,7 @@ require (
 	github.com/oekit/logx v0.19.0 // indirect
 	github.com/oekit/metrics v0.8.0 // indirect
 	github.com/oekit/middleware v0.34.1 // indirect
-	github.com/oekit/pkg v0.88.1 // indirect
+	github.com/oekit/pkg v0.89.1 // indirect
 	github.com/oekit/registry v0.12.1 // indirect
 	github.com/oekit/tracing v0.11.0 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
