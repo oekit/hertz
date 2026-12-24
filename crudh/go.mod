@@ -9,7 +9,7 @@ go 1.26.0
 require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/gormx v0.22.0
-	github.com/oekit/hertz/validatorh v0.1.2
+	github.com/oekit/hertz/validatorh v0.2.0
 	github.com/oekit/middleware v0.34.1
 	github.com/oekit/pkg v0.90.0
 )
