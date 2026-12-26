@@ -1,3 +1,9 @@
+## [v0.22.4] — 2026-12-26
+
+- health timedOut 仅在 err 本身 DeadlineExceeded 且被总超时截断时判 timeout（#556）
+
+关联问题单：hertz#556。
+
 ## [validatorh/v0.2.0] — 2026-12-25
 
 - - feat: EngineOption 引擎级校验器接线——authx/validator（validate tag）经 hertz v0.10.6 现役入口 WithCustomValidatorFunc 注到引擎层，绕开 helper 的裸绑定调用点统一 validate tag 口径与 authx 结构化错误；helper 显式两步保持不变（ut 不经引擎 binder，语义接线无关）。⚠ 实测踩中并钉住的接口契约陷阱：MakeValidatorFunc 闭包传 ValidateStruct 的是 reflect.Value 装箱——不解箱则校验打在空壳上恒通过（required 漏报）
