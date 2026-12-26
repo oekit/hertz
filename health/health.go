@@ -414,7 +414,12 @@ func NewHealthHandler(opts ...HealthOption) app.HandlerFunc {
 				// 本 handler 的总超时掐断（checkerCtx 自身无独立 deadline，
 				// DeadlineExceeded 只能来自 runCtx）才改判 "timeout" 文案；
 				// checker 内部依赖（DB 等）自己抛的 DeadlineExceeded 原样上报。
-				timedOut := checkerCtx.Err() == context.DeadlineExceeded &&
+				// 同时要求 err 本身是 DeadlineExceeded（#556）：checker 在
+				// deadline 之后、harvest 排空窗口内带着自己的真实失败返回时，
+				// 结果已如实收录，不能再按 ctx 状态改判成 "timeout" 吞掉真实
+				// 文案——已完成 check 的真实结果必须保留（与 harvest 排空契约一致）。
+				timedOut := err != nil && errors.Is(err, context.DeadlineExceeded) &&
+					checkerCtx.Err() == context.DeadlineExceeded &&
 					errors.Is(context.Cause(runCtx), healthz.ErrTotalTimeout)
 				status, errText := checkResultStatus(err, timedOut, verbose)
 				res.Status, res.Error = status, errText
