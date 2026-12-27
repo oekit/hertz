@@ -9,8 +9,8 @@ require (
 	github.com/oekit/core v0.25.3
 	github.com/oekit/core/transport/hertzbridge v0.1.2
 	github.com/oekit/logx v0.19.2
-	github.com/oekit/metrics v0.8.1
-	github.com/oekit/middleware v0.34.2
+	github.com/oekit/metrics v0.8.2
+	github.com/oekit/middleware v0.34.3
 	github.com/oekit/nns v0.18.1
 	github.com/oekit/pkg v0.93.1
 	github.com/oekit/registry v0.12.2
