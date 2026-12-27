@@ -44,7 +44,13 @@ func WithFetchErr(fn sdbridge.FetchErrFunc) ResolverOption {
 // 返回的 Resolver 可通过 [sd.Discovery] 中间件挂载到 Hertz Client：
 //
 //	cli.Use(sd.Discovery(hertz.NewResolver(disc)))
+//
+// disc 为 nil 时构造期 panic fail-fast（对齐 kitex/registry.NewResolver 的
+// kitex#315 口径与同包 [NewRegistry] 的 #219 口径，单源 [sdbridge.EnsureNotNil]）
+// ——配置错误启动即暴露，避免构造成功后拖到 Hertz lbcache 刷新 goroutine 的
+// Resolve 里才以裸 nil deref 炸出「未知来源 panic」。
 func NewResolver(disc ereg.Discoverer, opts ...ResolverOption) discovery.Resolver {
+	sdbridge.EnsureNotNil(disc, "hertz: NewResolver", "discoverer")
 	r := &hertzResolver{
 		fetchErr: sdbridge.DiscoverFetchErr,
 	}
