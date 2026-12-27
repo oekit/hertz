@@ -4,24 +4,24 @@ go 1.26.0
 
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/bootstrap v0.9.2
-	github.com/oekit/concurrency v0.55.0
-	github.com/oekit/core v0.25.0
+	github.com/oekit/bootstrap v0.9.4
+	github.com/oekit/concurrency v0.55.3
+	github.com/oekit/core v0.25.3
 	github.com/oekit/core/transport/hertzbridge v0.1.2
-	github.com/oekit/logx v0.19.1
-	github.com/oekit/metrics v0.8.0
-	github.com/oekit/middleware v0.34.1
-	github.com/oekit/nns v0.18.0
-	github.com/oekit/pkg v0.90.0
+	github.com/oekit/logx v0.19.2
+	github.com/oekit/metrics v0.8.1
+	github.com/oekit/middleware v0.34.2
+	github.com/oekit/nns v0.18.1
+	github.com/oekit/pkg v0.93.1
 	github.com/oekit/registry v0.12.2
-	github.com/oekit/tracing v0.11.0
+	github.com/oekit/tracing v0.11.2
 	github.com/prometheus/client_golang v1.25.0
 	google.golang.org/genproto v0.0.0-20261214173527-5f09e1c32006
 )
 
 require (
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
-	github.com/oekit/authx v0.25.0 // indirect
+	github.com/oekit/authx v0.25.1 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 )
 
@@ -38,7 +38,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/logx/hlog v0.3.0
+	github.com/oekit/logx/hlog v0.3.1
 	github.com/prometheus/client_model v0.6.3
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
