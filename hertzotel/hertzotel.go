@@ -18,6 +18,7 @@
 //
 //	import "github.com/oekit/tracing"
 //	import hertzotel "github.com/oekit/hertz/hertzotel"
+//	import hertzcontribtracing "github.com/hertz-contrib/obs-opentelemetry/tracing"
 //
 //	func main() {
 //	    // 1. 初始化全局 OTel tracer + propagator
@@ -27,7 +28,7 @@
 //	    //    ⚠️ 只 h.Use(NewServerMiddleware(...)) 不会产生 span——server tracer
 //	    //    必须同时装在 server 上(见 NewServerTracing)。
 //	    tracing := hertzotel.NewServerTracing(
-//	        hertzotel.WithShouldIgnore(func(ctx context.Context, c *app.RequestContext) bool {
+//	        hertzcontribtracing.WithShouldIgnore(func(ctx context.Context, c *app.RequestContext) bool {
 //	            return string(c.Path()) == "/healthz"
 //	        }),
 //	    )
@@ -100,7 +101,9 @@ func markServerTracerCreated() { serverTracerCreated.Store(true) }
 
 // HertzOtelOption 是 hertz-contrib/obs-opentelemetry/tracing 的 Option 别名,直
 // 接透传,ekit 不再包装一层(避免类型不兼容导致业务无法混合传
-// 入上下游两个库的 Option)。
+// 入上下游两个库的 Option)。上游该包导出的全部 Option(如
+// tracing.WithShouldIgnore)都可直接传入 NewServerTracing / NewServerMiddleware /
+// NewClientMiddleware。
 type HertzOtelOption = hertzcontribtracing.Option
 
 // HertzOtelConfig 是 hertz-contrib/obs-opentelemetry/tracing 的 Config 别名,供
