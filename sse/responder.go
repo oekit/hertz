@@ -162,11 +162,43 @@ func (r *Responder) Serve(ctx context.Context, c *app.RequestContext) {
 // 字节都不写（无 data 行 ⇒ 事件不被派发），'\n' 恰好拆出一行空值 data: 字段，
 // 与 pkg/sse 对空 Data 写 "data: " 行的形态对齐。
 func writeEvent(s *Stream, e pkgsse.Event) error {
-	data := []byte(e.Data)
-	if len(data) == 0 {
-		data = []byte{'\n'}
+	return s.SendRaw(strconv.FormatUint(e.ID, 10), sanitizeEventType(e.Type), []byte(serializeEventData(e.Data)))
+}
+
+// sanitizeEventType 与 pkg/sse sanitizeEventType（#564）同口径：把 event 类型
+// 里的 CR/LF 替换为空格，保证 event: 帧恒为单行、数据无法注入额外 SSE 字段。
+// 上游 Hertz Writer.Write 对含 CR/LF 的 Type 直接返回 errTypeContainsCRLR，
+// 此前单条坏 Type 事件令 writeEvent 报错、Serve 返回断流；客户端带游标重连
+// 回放同一条事件再次断流，形成死循环——pkg/sse 则单行化后继续投递。
+func sanitizeEventType(typ string) string {
+	if !strings.ContainsAny(typ, "\r\n") {
+		return typ
 	}
-	return s.SendRaw(strconv.FormatUint(e.ID, 10), e.Type, data)
+	b := []byte(typ)
+	for i, c := range b {
+		if c == '\r' || c == '\n' {
+			b[i] = ' '
+		}
+	}
+	return string(b)
+}
+
+// serializeEventData 把 Data 转成上游 Writer 可逐行还原出与 pkg/sse
+// Event.frame 相同帧字节的载荷：CRLF/CR/LF 归一为 LF 拆行；上游 Write 的
+// 拆行循环条件是 len(data) > 0，数据以行终止符结尾时会吞掉最后那条空
+// data 行（pkg/sse splitEventData 会产出空行），故归一后尾随 LF 需多补一个
+// LF 让它被扫成一条空 data 行。空 Data 仍传单字节 LF（#229 口径：空值
+// data: 行让事件可派发）。
+func serializeEventData(data string) string {
+	if data == "" {
+		return "\n"
+	}
+	data = strings.ReplaceAll(data, "\r\n", "\n")
+	data = strings.ReplaceAll(data, "\r", "\n")
+	if strings.HasSuffix(data, "\n") {
+		data += "\n"
+	}
+	return data
 }
 
 // writeHeartbeat 写一帧心跳注释。官方 Writer.WriteComment 自带冒号前缀且
