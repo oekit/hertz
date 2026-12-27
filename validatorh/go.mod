@@ -9,7 +9,7 @@ go 1.26.0
 require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/authx v0.25.1
-	github.com/oekit/pkg v0.93.1
+	github.com/oekit/pkg v0.93.2
 )
 
 require (
@@ -26,7 +26,7 @@ require (
 	github.com/go-playground/validator/v10 v10.30.6 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
-	github.com/oekit/logx v0.19.2 // indirect
+	github.com/oekit/logx v0.19.3 // indirect
 	github.com/tidwall/gjson v1.21.3 // indirect
 	github.com/tidwall/match v1.2.0 // indirect
 	github.com/tidwall/pretty v1.3.1 // indirect
