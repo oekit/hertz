@@ -8,10 +8,10 @@ go 1.26.0
 // 下游按 require 版本解析（与 logx/hlog 先例同款：replace 不随发布生效）。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/gormx v0.22.1
+	github.com/oekit/gormx v0.22.4
 	github.com/oekit/hertz/validatorh v0.2.0
-	github.com/oekit/middleware v0.34.1
-	github.com/oekit/pkg v0.90.0
+	github.com/oekit/middleware v0.34.2
+	github.com/oekit/pkg v0.93.1
 )
 
 require gorm.io/gorm v1.31.2
@@ -37,14 +37,14 @@ require (
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/authx v0.25.0 // indirect
-	github.com/oekit/concurrency v0.55.0 // indirect
-	github.com/oekit/core v0.25.0 // indirect
+	github.com/oekit/authx v0.25.1 // indirect
+	github.com/oekit/concurrency v0.55.3 // indirect
+	github.com/oekit/core v0.25.3 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
-	github.com/oekit/logx v0.19.1 // indirect
-	github.com/oekit/metrics v0.8.0 // indirect
+	github.com/oekit/logx v0.19.2 // indirect
+	github.com/oekit/metrics v0.8.1 // indirect
 	github.com/oekit/registry v0.12.2 // indirect
-	github.com/oekit/tracing v0.11.0 // indirect
+	github.com/oekit/tracing v0.11.2 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect
