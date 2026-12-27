@@ -1,3 +1,9 @@
+## [v0.22.6] — 2026-12-28
+
+- fix: registry.NewResolver 对 nil discoverer 构造期 fail-fast；hertz/sse Responder 写帧对齐 pkg/sse Event.frame 边界语义（#567 #569）
+
+关联问题单：hertz#567、hertz#569。
+
 ## [hertzotel/v0.1.4] — 2026-12-28
 
 - docs(hertzotel): 示例改用 hertz-contrib tracing 的 WithShouldIgnore（#561）
