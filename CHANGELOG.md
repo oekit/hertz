@@ -1,3 +1,15 @@
+## [hertzotel/v0.1.4] — 2026-12-28
+
+- docs(hertzotel): 示例改用 hertz-contrib tracing 的 WithShouldIgnore（#561）
+
+关联问题单：hertz#561。
+
+## [v0.22.5] — 2026-12-28
+
+- docs(hertzotel): 示例改用 hertz-contrib tracing 的 WithShouldIgnore（#561）
+
+关联问题单：hertz#561。
+
 ## [v0.22.4] — 2026-12-26
 
 - health timedOut 仅在 err 本身 DeadlineExceeded 且被总超时截断时判 timeout（#556）
