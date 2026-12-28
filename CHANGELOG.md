@@ -1,3 +1,9 @@
+## [v0.22.7] — 2026-12-28
+
+- clientip：X-Forwarded-For 多条字段行按 RFC 9110 §5.3 合并后取客户端 IP（#574）
+
+关联问题单：hertz#574。
+
 ## [v0.22.6] — 2026-12-28
 
 - fix: registry.NewResolver 对 nil discoverer 构造期 fail-fast；hertz/sse Responder 写帧对齐 pkg/sse Event.frame 边界语义（#567 #569）
