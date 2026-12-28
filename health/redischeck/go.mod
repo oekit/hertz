@@ -7,7 +7,7 @@ go 1.26.0
 // 依赖 hertz 根的 health 包（Degraded 软依赖口径），replace 供本地/CI 联编。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/hertz v0.22.6
+	github.com/oekit/hertz v0.22.7
 	github.com/redis/go-redis/v9 v9.24.1
 )
 
@@ -25,15 +25,15 @@ require (
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/authx v0.25.1 // indirect
+	github.com/oekit/authx v0.26.0 // indirect
 	github.com/oekit/bootstrap v0.9.5 // indirect
-	github.com/oekit/concurrency v0.55.4 // indirect
-	github.com/oekit/core v0.25.4 // indirect
+	github.com/oekit/concurrency v0.55.5 // indirect
+	github.com/oekit/core v0.25.5 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
 	github.com/oekit/logx v0.20.0 // indirect
-	github.com/oekit/metrics v0.8.2 // indirect
-	github.com/oekit/middleware v0.34.4 // indirect
-	github.com/oekit/pkg v0.93.2 // indirect
+	github.com/oekit/metrics v0.8.3 // indirect
+	github.com/oekit/middleware v0.34.5 // indirect
+	github.com/oekit/pkg v0.94.0 // indirect
 	github.com/oekit/registry v0.12.2 // indirect
 	github.com/oekit/tracing v0.11.2 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
