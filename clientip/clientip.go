@@ -64,7 +64,7 @@ func GetClientIP(c *app.RequestContext, trustedProxies []string) string {
 	}
 	return convert.ResolveClientIPWithSet(
 		remoteAddr(c),
-		c.Request.Header.Get("X-Forwarded-For"),
+		forwardedFor(c),
 		trustedProxySetFor(trustedProxies),
 	)
 }
@@ -97,7 +97,7 @@ func GetClientIPWithXRI(c *app.RequestContext, trustedProxies []string) string {
 	}
 	return convert.ResolveClientIPWithSetAndXRI(
 		remoteAddr(c),
-		c.Request.Header.Get("X-Forwarded-For"),
+		forwardedFor(c),
 		c.Request.Header.Get("X-Real-IP"),
 		trustedProxySetFor(trustedProxies),
 	)
@@ -120,7 +120,7 @@ func GetClientIPWithSet(c *app.RequestContext, set *convert.TrustedProxySet) str
 	}
 	return convert.ResolveClientIPWithSet(
 		remoteAddr(c),
-		c.Request.Header.Get("X-Forwarded-For"),
+		forwardedFor(c),
 		set,
 	)
 }
@@ -194,21 +194,21 @@ func (r *Resolver) resolve(c *app.RequestContext, wantXRI bool) string {
 		// fail-closed：无预解析集合（nil Resolver / nil set）⇒ 不信任任何代理头。
 		return convert.ResolveClientIPWithSet(
 			remoteAddr(c),
-			c.Request.Header.Get("X-Forwarded-For"),
+			forwardedFor(c),
 			nil,
 		)
 	}
 	if wantXRI && r.trustXRI {
 		return convert.ResolveClientIPWithSetAndXRI(
 			remoteAddr(c),
-			c.Request.Header.Get("X-Forwarded-For"),
+			forwardedFor(c),
 			c.Request.Header.Get("X-Real-IP"),
 			r.set,
 		)
 	}
 	return convert.ResolveClientIPWithSet(
 		remoteAddr(c),
-		c.Request.Header.Get("X-Forwarded-For"),
+		forwardedFor(c),
 		r.set,
 	)
 }
@@ -510,6 +510,23 @@ func cloneStrings(s []string) []string {
 	out := make([]string, len(s))
 	copy(out, s)
 	return out
+}
+
+// forwardedFor 返回合并后的 X-Forwarded-For 全链（#574）。Hertz 的
+// RequestHeader.Get 只回第一条字段行；追加型代理（Add 而非原地拼接）把
+// 客户端地址写成第二条字段行时链被截断，右向左可信链扫描只看到客户端可控
+// 的首条、伪造 IP 胜出。按 RFC 9110 §5.3，多条同名字段行等价于按序以逗号
+// 合并为单条字段值——这里用 GetAll + strings.Join 还原完整链再交 convert。
+func forwardedFor(c *app.RequestContext) string {
+	lines := c.Request.Header.GetAll("X-Forwarded-For")
+	switch len(lines) {
+	case 0:
+		return ""
+	case 1:
+		return lines[0]
+	default:
+		return strings.Join(lines, ",")
+	}
 }
 
 // remoteAddr 取请求的对端地址（"ip:port" 形态）。

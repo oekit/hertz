@@ -49,6 +49,48 @@ func TestGetClientIP_UntrustedPeerIgnoresProxyHeaders(t *testing.T) {
 	}
 }
 
+// TestGetClientIP_MultilineXFF 钉住 #574：X-Forwarded-For 多条字段行（追加型
+// 代理 Add 形态）必须按 RFC 9110 §5.3 合并为完整链再走右向左可信扫描，与
+// 单行逗号分隔形态语义等价——此前 Header.Get 只读首条字段行，伪造的
+// 9.9.9.9 胜出（真实客户端 6.6.6.6 丢失）。
+func TestGetClientIP_MultilineXFF(t *testing.T) {
+	c := app.NewContext(0)
+	c.Request.Header.Add("X-Forwarded-For", "9.9.9.9")
+	c.Request.Header.Add("X-Forwarded-For", "6.6.6.6")
+	if n := len(c.Request.Header.GetAll("X-Forwarded-For")); n != 2 {
+		t.Fatalf("test setup: XFF field lines = %d, want 2", n)
+	}
+	trusted := []string{"0.0.0.0/8"}
+
+	if got := GetClientIP(c, trusted); got != "6.6.6.6" {
+		t.Errorf("GetClientIP(multiline XFF) = %q, want 6.6.6.6 (full chain joined, rightmost non-trusted)", got)
+	}
+	if got := GetClientIPWithXRI(c, trusted); got != "6.6.6.6" {
+		t.Errorf("GetClientIPWithXRI(multiline XFF) = %q, want 6.6.6.6", got)
+	}
+	set, err := convert.NewTrustedProxySet(trusted)
+	if err != nil {
+		t.Fatalf("NewTrustedProxySet: %v", err)
+	}
+	if got := GetClientIPWithSet(c, set); got != "6.6.6.6" {
+		t.Errorf("GetClientIPWithSet(multiline XFF) = %q, want 6.6.6.6", got)
+	}
+	r, err := New(trusted)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if got := r.GetClientIP(c); got != "6.6.6.6" {
+		t.Errorf("Resolver.GetClientIP(multiline XFF) = %q, want 6.6.6.6", got)
+	}
+
+	// 对照：单行逗号分隔形态与多条字段行语义等价（RFC 9110 §5.3）。
+	single := app.NewContext(0)
+	single.Request.Header.Set("X-Forwarded-For", "9.9.9.9, 6.6.6.6")
+	if got := GetClientIP(single, trusted); got != "6.6.6.6" {
+		t.Errorf("GetClientIP(single-line XFF) = %q, want 6.6.6.6", got)
+	}
+}
+
 // startIPServer 启动一个回显客户端 IP 的测试服务器，返回地址与关闭函数。
 // resolve 决定服务端用哪种口径解析客户端 IP。
 func startIPServer(t *testing.T, resolve func(*app.RequestContext) string) (addr string, cleanup func()) {
