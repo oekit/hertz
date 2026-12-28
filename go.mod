@@ -8,7 +8,7 @@ require (
 	github.com/oekit/concurrency v0.55.4
 	github.com/oekit/core v0.25.4
 	github.com/oekit/core/transport/hertzbridge v0.1.2
-	github.com/oekit/logx v0.19.3
+	github.com/oekit/logx v0.20.0
 	github.com/oekit/metrics v0.8.2
 	github.com/oekit/middleware v0.34.4
 	github.com/oekit/nns v0.18.2
@@ -38,7 +38,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/logx/hlog v0.3.1
+	github.com/oekit/logx/hlog v0.3.2
 	github.com/prometheus/client_model v0.6.3
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
