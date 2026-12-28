@@ -8,7 +8,7 @@
 ## 安装
 
 ```bash
-go get github.com/oekit/hertz@v0.22.6
+go get github.com/oekit/hertz@v0.22.7
 ```
 
 ## 这个仓库做什么
