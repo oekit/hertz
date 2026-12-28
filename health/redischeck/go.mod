@@ -30,7 +30,7 @@ require (
 	github.com/oekit/concurrency v0.55.4 // indirect
 	github.com/oekit/core v0.25.4 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
-	github.com/oekit/logx v0.19.3 // indirect
+	github.com/oekit/logx v0.20.0 // indirect
 	github.com/oekit/metrics v0.8.2 // indirect
 	github.com/oekit/middleware v0.34.4 // indirect
 	github.com/oekit/pkg v0.93.2 // indirect
