@@ -1,3 +1,9 @@
+## [v0.22.8] — 2026-12-30
+
+- 移除 NewTimeoutMiddleware 冗余 AfterFunc；metrics gatherer 守卫拦 typed-nil（#580 #581）
+
+关联问题单：hertz#580、hertz#581。
+
 ## [v0.22.7] — 2026-12-28
 
 - clientip：X-Forwarded-For 多条字段行按 RFC 9110 §5.3 合并后取客户端 IP（#574）
