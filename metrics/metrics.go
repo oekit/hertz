@@ -69,12 +69,13 @@ type handlerConfig struct {
 //
 // 需要完全自定义抓取面（不做同名去重）时用 MetricsHandlerFor。
 //
-// 传入 nil Gatherer 属构造期配置错误：直接 panic（fail-fast，与
-// MetricsHandlerFor(nil) 同口径），绝不让 nil 解引用推迟到每次抓取。
+// 传入 nil Gatherer（含 typed-nil，如 (*prometheus.Registry)(nil)，见 #581）
+// 属构造期配置错误：直接 panic（fail-fast，与 MetricsHandlerFor(nil) 同口径），
+// 绝不让 nil 解引用推迟到每次抓取。
 func WithExtraGatherers(gatherers ...prometheus.Gatherer) HandlerOption {
 	return func(cfg *handlerConfig) {
 		for _, g := range gatherers {
-			if g == nil {
+			if isNilGatherer(g) {
 				panic("hertz/metrics: WithExtraGatherers requires non-nil gatherer")
 			}
 			cfg.extraGatherers = append(cfg.extraGatherers, g)
@@ -115,13 +116,14 @@ func MetricsHandler(opts ...HandlerOption) app.HandlerFunc {
 // MetricsHandlerFor 返回一个 Hertz HandlerFunc，使用指定的 Gatherer。
 // 如果需要暴露自定义的 Registry（非全局的），可以用这个函数。
 //
-// gatherer 为 nil 属构造期配置错误：直接 panic（fail-fast，与 nns.NewRegistry
+// gatherer 为 nil（含 typed-nil，如 (*prometheus.Registry)(nil) 装箱进接口，
+// 见 #581）属构造期配置错误：直接 panic（fail-fast，与 nns.NewRegistry
 // 等本仓口径一致），绝不让 nil 解引用推迟到每个请求上崩。
 //
 // 全部请求头透传给 promhttp（多值头逐值保留）：gzip 压缩协商与
 // OpenMetrics 格式协商按整头集合判定，不再只带两个白名单头。
 func MetricsHandlerFor(gatherer prometheus.Gatherer) app.HandlerFunc {
-	if gatherer == nil {
+	if isNilGatherer(gatherer) {
 		panic("hertz/metrics: MetricsHandlerFor requires non-nil gatherer")
 	}
 	httpHandler := promHandlerFor(gatherer)
@@ -235,15 +237,33 @@ var handlerCache sync.Map // prometheus.Gatherer → http.Handler
 // 避免分叉漏改。
 var promHandlerOpts = promhttp.HandlerOpts{EnableOpenMetrics: true}
 
+// isNilGatherer 报告 gatherer 是否为 nil，含 typed-nil：裸 `gatherer == nil`
+// 只挡无类型 nil，(*prometheus.Registry)(nil) 等可 nil 类型的零值装箱进接口
+// 后恒 != nil，守卫会被绕过，把 nil 接收者解引用推迟到首个 /metrics 请求
+// （#581）。可 nil 种类按 reflect 判定，非指针/不可 nil 值不误判。
+func isNilGatherer(gatherer prometheus.Gatherer) bool {
+	if gatherer == nil {
+		return true
+	}
+	v := reflect.ValueOf(gatherer)
+	switch v.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return v.IsNil()
+	default:
+		return false
+	}
+}
+
 // promHandlerFor 返回（并缓存）指定 Gatherer 对应的 promhttp handler。
 //
-// nil 防御分支保留（本函数是包内公共落点），但 MetricsHandlerFor 已在构造期
+// nil 防御分支保留（本函数是包内公共落点），与构造期守卫同一判据
+// [isNilGatherer]（含 typed-nil，#581）；MetricsHandlerFor 已在构造期
 // 对 nil fail-fast（#176），正常不会走到。
 //
 // Gatherer 不可比较时（值类型含 slice/map 等）不能作 map key ⇒ 不缓存，
 // 退化为每次新建（行为与缓存前一致）。
 func promHandlerFor(gatherer prometheus.Gatherer) http.Handler {
-	if gatherer == nil {
+	if isNilGatherer(gatherer) {
 		return nil
 	}
 	if t := reflect.TypeOf(gatherer); t != nil && !t.Comparable() {
