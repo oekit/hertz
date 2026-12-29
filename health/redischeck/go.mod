@@ -32,9 +32,9 @@ require (
 	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
 	github.com/oekit/logx v0.20.1 // indirect
 	github.com/oekit/metrics v0.8.3 // indirect
-	github.com/oekit/middleware v0.34.5 // indirect
+	github.com/oekit/middleware v0.34.6 // indirect
 	github.com/oekit/pkg v0.94.1 // indirect
-	github.com/oekit/registry v0.12.2 // indirect
+	github.com/oekit/registry v0.12.3 // indirect
 	github.com/oekit/tracing v0.11.2 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
