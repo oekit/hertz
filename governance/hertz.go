@@ -211,11 +211,15 @@ func NewTimeoutMiddleware(store *gov.Store) app.HandlerFunc {
 		// 面不需要，弃掉。core#269 出口的零分配游走实现替换本地物化切片版。
 		if ms, _, ok := gov.LookupPathKey(store.Load().TimeoutMs, string(c.Method()), routePath(c)); ok && ms > 0 {
 			d := time.Duration(ms) * time.Millisecond
-			tctx, cancel := context.WithTimeout(ctx, d)
-			// #235:不在中间件返回时取消。cancel 安排在 deadline 到点触发——
-			// 与 WithTimeout 内部定时器到点取消重复但幂等(cancel 可重入),
-			// 语义即「cancel 不早于 deadline」(见 godoc)。
-			time.AfterFunc(d, cancel)
+			// #235:不在中间件返回时取消；到点取消由 context.WithTimeout 的
+			// 内部定时器负责(Go 标准库语义),不早于 deadline。
+			// #580:不再额外挂 time.AfterFunc(d, cancel)——那是第二份定时器,
+			// 每请求多占一个 timer+闭包,且父 ctx 提前取消时 WithTimeout 已
+			// 停掉内部定时器,AfterFunc 仍存活到 deadline。返回的 cancel 只
+			// 用于提前释放,本中间件恰恰不能提前调用(见 godoc #235);显式
+			// 引用以满足 govet lostcancel(返回的 cancel 须被使用)。
+			tctx, cancel := context.WithTimeout(ctx, d) //nolint:gosec // G118: #235 禁止提前调用 cancel（异步 handler 需 ctx 存活至 deadline），到点取消由 WithTimeout 内部定时器负责
+			_ = cancel
 			ctx = tctx
 		}
 		c.Next(ctx)
