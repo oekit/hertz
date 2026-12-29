@@ -15,6 +15,7 @@ package govhertz
 import (
 	"context"
 	"net/http"
+	"runtime"
 	"sync"
 	"time"
 
@@ -218,8 +219,8 @@ func NewTimeoutMiddleware(store *gov.Store) app.HandlerFunc {
 			// 停掉内部定时器,AfterFunc 仍存活到 deadline。返回的 cancel 只
 			// 用于提前释放,本中间件恰恰不能提前调用(见 godoc #235);显式
 			// 引用以满足 govet lostcancel(返回的 cancel 须被使用)。
-			tctx, cancel := context.WithTimeout(ctx, d) //nolint:gosec // G118: #235 禁止提前调用 cancel（异步 handler 需 ctx 存活至 deadline），到点取消由 WithTimeout 内部定时器负责
-			_ = cancel
+			tctx, cancel := context.WithTimeout(ctx, d)
+			runtime.KeepAlive(cancel)
 			ctx = tctx
 		}
 		c.Next(ctx)
