@@ -10,9 +10,9 @@ require (
 	github.com/oekit/core/transport/hertzbridge v0.1.2
 	github.com/oekit/logx v0.20.1
 	github.com/oekit/metrics v0.8.4
-	github.com/oekit/middleware v0.34.6
-	github.com/oekit/nns v0.19.1
-	github.com/oekit/pkg v0.94.2
+	github.com/oekit/middleware v0.34.7
+	github.com/oekit/nns v0.19.2
+	github.com/oekit/pkg v0.94.3
 	github.com/oekit/registry v0.12.3
 	github.com/oekit/tracing v0.11.2
 	github.com/prometheus/client_golang v1.25.0

@@ -10,8 +10,8 @@ require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/gormx v0.23.3
 	github.com/oekit/hertz/validatorh v0.2.0
-	github.com/oekit/middleware v0.34.6
-	github.com/oekit/pkg v0.94.2
+	github.com/oekit/middleware v0.34.7
+	github.com/oekit/pkg v0.94.3
 )
 
 require gorm.io/gorm v1.31.2
