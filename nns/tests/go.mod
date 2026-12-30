@@ -52,7 +52,7 @@ require (
 	github.com/oekit/concurrency v0.55.7 // indirect
 	github.com/oekit/core v0.25.5 // indirect
 	github.com/oekit/logx v0.20.1 // indirect
-	github.com/oekit/pkg v0.94.1 // indirect
+	github.com/oekit/pkg v0.94.2 // indirect
 	github.com/oekit/registry/nacosimpl v0.3.7 // indirect
 	github.com/opentracing/opentracing-go v1.2.1-0.20220228012449-10b1cf09e00b // indirect
 	github.com/orcaman/concurrent-map v1.0.0 // indirect
