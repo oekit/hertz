@@ -1,3 +1,9 @@
+## [v0.22.9] — 2026-12-31
+
+- NativeStatic/SPA 静态处理器 HEAD 响应补 Content-Length（#593）
+
+关联问题单：hertz#593。
+
 ## [v0.22.8] — 2026-12-30
 
 - 移除 NewTimeoutMiddleware 冗余 AfterFunc；metrics gatherer 守卫拦 typed-nil（#580 #581）
