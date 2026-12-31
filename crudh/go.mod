@@ -11,7 +11,7 @@ require (
 	github.com/oekit/gormx v0.23.3
 	github.com/oekit/hertz/validatorh v0.2.0
 	github.com/oekit/middleware v0.34.7
-	github.com/oekit/pkg v0.94.3
+	github.com/oekit/pkg v0.94.4
 )
 
 require gorm.io/gorm v1.31.2
@@ -37,7 +37,7 @@ require (
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/authx v0.26.2 // indirect
+	github.com/oekit/authx v0.26.3 // indirect
 	github.com/oekit/concurrency v0.55.7 // indirect
 	github.com/oekit/core v0.25.5 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
