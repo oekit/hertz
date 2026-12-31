@@ -123,6 +123,12 @@ func serveNativeFile(c *app.RequestContext, name string, data []byte, cacheContr
 		c.Header(k, v)
 	}
 	c.SetStatusCode(http.StatusOK)
+	// HEAD/GET 同口径携带 Content-Length（#593）：GET 路径 hertz 在序列化响应
+	// 时按实体体长度补头，而 HEAD 早退不写体（c.Write 不被调用）⇒ 此前没有
+	// 任何地方设置它，HEAD 响应完全丢 Content-Length（RFC 9110 §9.3.2：HEAD
+	// SHOULD 携带与 GET 相同的表示头字段）。data 此时已在手，直接以
+	// len(data) 设置；GET 路径 hertz 序列化时按同一长度重算，值一致、不冲突。
+	c.Response.Header.SetContentLength(len(data))
 	if string(c.Method()) == http.MethodHead {
 		return
 	}
