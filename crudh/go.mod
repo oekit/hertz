@@ -9,10 +9,10 @@ go 1.26.0
 // replace 不随发布生效）。
 require (
 	github.com/cloudwego/hertz v0.10.6
-	github.com/oekit/gormx v0.23.3
+	github.com/oekit/gormx v0.24.1
 	github.com/oekit/hertz v0.23.0
 	github.com/oekit/middleware v0.34.8
-	github.com/oekit/pkg v0.94.4
+	github.com/oekit/pkg v0.95.0
 )
 
 require gorm.io/gorm v1.31.2
