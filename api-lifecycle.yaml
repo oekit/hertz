@@ -57,7 +57,7 @@
 #   **不在本清单里**：它们各有自己的 go.mod、module 路径与 <rel>/vX.Y.Z tag 线
 #   ⇒ **独立模块**，各自独立成册（各自目录下有一份 api-lifecycle.yaml），CI 对
 #   6 个模块各跑一次门禁。validatorh 已并回根模块（2027-01：原
-#   validatorh/vX.Y.Z 线停发；authx 依赖已由根链路 chainmw→middleware 拉入图，
+#   validatorh/vX.Y.Z 线停发；kitx 依赖已由根链路 chainmw→middleware 拉入图，
 #   合并零新依赖模块），其包由本清单直接登记。nns/tests 是测试专用模块
 #   （不对外 go get，tracing/tests 先例；生产 .go 文件为零），不建清单。
 
@@ -116,7 +116,7 @@ packages:
   - pkg: validatorh
     level: Experimental
     since: v0.5.1
-    reason: Hertz 请求参数绑定与验证 handler（BindAndValidate / WithValidator / EngineOption，底层验证单源 authx/validator）。实测外部生产消费方 0 个仓 0 处 import。自根 v0.5.1 落地；v0.15.0–v0.22.9 期间曾为嵌套模块 validatorh/vX.Y.Z 线（v0.1.0 首发、v0.2.0 删旧兼容开关），并回根模块后依赖增量为 0（authx 已由根链路 chainmw→middleware→authx/identity 拉入图，tidy 仅新增已在图内的 indirect 显式登记）；since 按复算公式取首次落地根 tag v0.5.1。零消费 ⇒ Experimental。
+    reason: Hertz 请求参数绑定与验证 handler（BindAndValidate / WithValidator / EngineOption，底层验证单源 kitx/validator）。实测外部生产消费方 0 个仓 0 处 import。自根 v0.5.1 落地；v0.15.0–v0.22.9 期间曾为嵌套模块 validatorh/vX.Y.Z 线（v0.1.0 首发、v0.2.0 删旧兼容开关），并回根模块后依赖增量为 0（kitx 已由根链路 chainmw→middleware→kitx/identity 拉入图，tidy 仅新增已在图内的 indirect 显式登记）；since 按复算公式取首次落地根 tag v0.5.1。零消费 ⇒ Experimental。
 
 # 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
 symbols:

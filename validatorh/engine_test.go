@@ -15,12 +15,12 @@ import (
 	"github.com/cloudwego/hertz/pkg/app/server"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 
-	"github.com/oekit/authx/validator"
+	"github.com/oekit/kitx/validator"
 )
 
 // 引擎级校验器接线回归（hertz v0.10.6 现役入口 WithCustomValidatorFunc）：
 // 接线后**不经 validatorh helper** 的裸 c.BindAndValidate 调用点也按
-// validate tag 校验、错误为 authx ValidationError——「宿主裸写 handler +
+// validate tag 校验、错误为 kitx ValidationError——「宿主裸写 handler +
 // 漏接线 = 静默走缺省 tagexpr（vd）语义」的跨源不一致正是本改造封堵的面。
 
 type engineProbeIn struct {
@@ -30,7 +30,7 @@ type engineProbeIn struct {
 
 // TestEngineOptionValidatesRawBindAndValidate 真实 server + 真实 HTTP 往返
 // （**刻意不用 ut.PerformRequest**：ut 不经引擎 binder，测不出引擎接线）：
-// 裸 handler 的 c.BindAndValidate 在缺 Name 时应得到 authx ValidationError
+// 裸 handler 的 c.BindAndValidate 在缺 Name 时应得到 kitx ValidationError
 // 结构化错误（required 未过），且错误可经 IsValidationError 程序化分类。
 func TestEngineOptionValidatesRawBindAndValidate(t *testing.T) {
 	// 预占一个空闲端口再释放（:0 的话 opt.Addr 不回填真实端口，测试拿不到）：
@@ -113,7 +113,7 @@ func readAll(t *testing.T, resp *http.Response) string {
 func TestValidateStructUnboxesReflectValue(t *testing.T) {
 	v := engineProbeIn{Name: ""} // required 未满足
 	// 模拟 MakeValidatorFunc 的传参形态：reflect.Value 装进 interface{}
-	err := (authxStructValidator{}).ValidateStruct(reflect.ValueOf(&v))
+	err := (kitxStructValidator{}).ValidateStruct(reflect.ValueOf(&v))
 	if err == nil {
 		t.Fatal("reflect.Value 装箱形态必须被解包校验（required 漏报）")
 	}
@@ -121,7 +121,7 @@ func TestValidateStructUnboxesReflectValue(t *testing.T) {
 		t.Fatalf("应报 Name required：err=%v", err)
 	}
 	// 指针直传形态（普通调用方）同过
-	err2 := (authxStructValidator{}).ValidateStruct(&v)
+	err2 := (kitxStructValidator{}).ValidateStruct(&v)
 	if err2 == nil {
 		t.Fatal("指针直传形态应同样报错")
 	}
