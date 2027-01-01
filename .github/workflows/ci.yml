@@ -75,14 +75,14 @@ jobs:
         with:
           python-version: '3.12'
       - name: 门禁判据（清单 ↔ 包注释 ↔ 生产包集合 ↔ docs/api-compat.md）
-        # 根模块 + 6 个嵌套模块（crudh / health/redischeck / hertzotel /
-        # hertztracer / render / validatorh）——嵌套模块是**独立模块**（自己的
+        # 根模块 + 5 个嵌套模块（crudh / health/redischeck / hertzotel /
+        # hertztracer / render；validatorh 已并回根模块，由根门禁覆盖）——嵌套模块是**独立模块**（自己的
         # go.mod / module 路径 / <rel>/vX.Y.Z tag 线），各自独立成册 ⇒ 各自一次
         # 门禁调用（replacement 只允许指向本模块内的符号）。nns/tests 是测试
         # 专用模块（不对外 go get，生产 .go 文件为零），不建清单、不进门禁。
         run: |
           set -euo pipefail
-          for mod in . crudh health/redischeck hertzotel hertztracer render validatorh; do
+          for mod in . crudh health/redischeck hertzotel hertztracer render; do
             echo "::notice::检查模块：$mod"
             python3 "$GATE_DIR/scripts/api_lifecycle_gate.py" --repo "$mod" --check-compat-doc
           done

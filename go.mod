@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	github.com/cloudwego/hertz v0.10.6
+	github.com/oekit/authx v0.26.3
 	github.com/oekit/bootstrap v0.9.6
 	github.com/oekit/concurrency v0.55.8
 	github.com/oekit/core v0.25.6
@@ -20,9 +21,15 @@ require (
 )
 
 require (
+	github.com/gabriel-vasile/mimetype v1.4.17 // indirect
+	github.com/go-playground/locales v0.14.2 // indirect
+	github.com/go-playground/universal-translator v0.18.2 // indirect
+	github.com/go-playground/validator/v10 v10.30.6 // indirect
 	github.com/hertz-contrib/requestid v1.1.0 // indirect
-	github.com/oekit/authx v0.26.3 // indirect
+	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
 
 require (

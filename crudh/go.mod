@@ -4,12 +4,13 @@ go 1.26.0
 
 // 嵌套模块：框架无关 CRUD Service 的 hertz HTTP handler 适配——
 // gormx/gorm 重依赖隔离在此（2026-11-29 治理拆分，#37 纪律）。
-// 依赖 validatorh（同波拆分的兄弟嵌套模块），replace 供本地/CI 联编，
-// 下游按 require 版本解析（与 logx/hlog 先例同款：replace 不随发布生效）。
+// 依赖根模块的 validatorh 包（validatorh 已并回 hertz 根模块，import 路径不变），
+// replace 供本地/CI 联编，下游按 require 版本解析（先例同 health/redischeck：
+// replace 不随发布生效）。
 require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/gormx v0.23.3
-	github.com/oekit/hertz/validatorh v0.2.0
+	github.com/oekit/hertz v0.22.9
 	github.com/oekit/middleware v0.34.7
 	github.com/oekit/pkg v0.94.4
 )
@@ -64,4 +65,4 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/oekit/hertz/validatorh => ../validatorh
+replace github.com/oekit/hertz => ../

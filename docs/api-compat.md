@@ -5,7 +5,7 @@
 > [`oekit/matrix-tools/docs/api-lifecycle-guide.md`](https://github.com/oekit/matrix-tools/blob/main/docs/api-lifecycle-guide.md)；
 > 本页只落本仓事实（承诺表 + 可复算依据），与该页冲突时以口径书为准。
 
-本仓按 oekit 的 api-lifecycle 治理清单管理导出面稳定性：7 个模块（根 + 6 嵌套）
+本仓按 oekit 的 api-lifecycle 治理清单管理导出面稳定性：6 个模块（根 + 5 嵌套）
 的 `api-lifecycle.yaml` 是声明面，各包 package doc 的 `// 生命周期: <级别>` 标记
 是可执行面，`matrix-tools/scripts/api_lifecycle_gate.py`（判据源钉在
 `data/matrix_tools_ref`）在 CI 双向核对「清单 ↔ 包注释标记 ↔ 生产包集合」三处
@@ -44,12 +44,12 @@ level 与标记不一致 / 标记缺失或重复 / 表格劈叉 ⇒ 红）。
 | 根模块 | `sse` | Experimental | v0.21.0 | SSE 流式推送（官方 protocol/sse 并发安全封装，pkg/sse 单源薄壳） |
 | 根模块 | `transportx` | Experimental | v0.6.0 | RequestContext → core/transport 适配（hertzbridge 薄委托） |
 | 根模块 | `versionh` | Experimental | v0.5.1 | 构建版本 HTTP 端点（Handler / BuildVersionResp） |
+| 根模块 | `validatorh` | Experimental | v0.5.1 | 请求参数绑定与验证（底层单源 authx/validator；原嵌套模块已并回根模块） |
 | crudh | `.` | Experimental | v0.2.0 | 通用 CRUD HTTP Handler（gormx/crud 数据层的 Hertz 适配） |
 | health/redischeck | `.` | Experimental | v0.1.0 | Redis 健康检查器（go-redis 适配，依赖隔离嵌套模块） |
 | hertzotel | `.` | Experimental | v0.1.0 | OTel tracing 集成（server/client，成对入口 NewServerTracing） |
 | hertztracer | `.` | Experimental | v0.1.0 | OpenTracing tracing 集成（jaeger/zipkin 旧生态） |
 | render | `.` | Experimental | v0.1.0 | 业务 Render 实现（JSON-RPC 2.0 / MessagePack / CSV） |
-| validatorh | `.` | Experimental | v0.1.0 | 请求参数绑定与验证（底层单源 authx/validator） |
 
 **为什么全量 Experimental**（两把尺，口径书第一节）：本仓 18 个生产包实测
 下游生产消费方为 **0 个仓**——oekit 工作区（矩阵各仓除 hertz 自身）逐仓扫
@@ -65,16 +65,17 @@ Experimental；有下游接手或接口面冻结时再逐包评估转 Stable（�
 
 ## since 口径（可复算）
 
-- **根模块 12 包**：本清单为首发清单且全量 Experimental（不承诺兼容，breaking
+- **根模块 13 包**：本清单为首发清单且全量 Experimental（不承诺兼容，breaking
   不重置承诺起点），故逐包取「该包首次落地的已发布版本」——
   `git log --diff-filter=A -- <包目录>` 取首提交，`git tag --contains` 过滤
   顶层 `vX.Y.Z` 取首现 tag。本仓 git 历史始于 v0.5.1 init 提交（ekit 时代更早
-  历史不在本仓版本线内），故 v0.5.1 落地的 7 包记 v0.5.1（adaptor 因 v0.22.0 公告
+  历史不在本仓版本线内），故 v0.5.1 落地的 8 包（含并回根模块的 validatorh）记 v0.5.1
+  （adaptor 因 v0.22.0 公告
   breaking——StaticFSHandler 缺前缀目录改构造期 panic——按口径前移），
   v0.6.0 立包的 chainmw / transportx 记 v0.6.0，v0.8.4 立包的 clientip
   记 v0.8.4。
-- **嵌套模块 6 包**：按版本线归属取各自 `<rel>/vX.Y.Z` 首发版——
-  crudh / validatorh / health/redischeck 自根 v0.15.0 train（2026-11-29）、
+- **嵌套模块 5 包**：按版本线归属取各自 `<rel>/vX.Y.Z` 首发版——
+  crudh / health/redischeck 自根 v0.15.0 train（2026-11-29）、
   hertzotel / hertztracer / render 自根 v0.19.0 train（2026-12-02）嵌套化首发，
   代码原样迁入、import 路径不变，自有版本线内零已公告 breaking ⇒ 均记 v0.1.0。
   嵌套化前在根线的历史 breaking（如 crudh v0.7.0 主键泛型化、v0.9.0 分页/排序，
@@ -91,11 +92,12 @@ git tag --contains "$sha" --sort=v:refname | grep -E "^${PREFIX}v[0-9]+\.[0-9]+\
 
 ## 嵌套模块各自成册
 
-`crudh/`、`health/redischeck/`、`hertzotel/`、`hertztracer/`、`render/`、
-`validatorh/` 自带 `go.mod`（module `github.com/oekit/hertz/<rel>`）与独立
+`crudh/`、`health/redischeck/`、`hertzotel/`、`hertztracer/`、`render/`
+自带 `go.mod`（module `github.com/oekit/hertz/<rel>`）与独立
 tag 线（`<rel>/vX.Y.Z`），是**独立模块**：根模块清单不登记它们的包，它们各自
-有 `api-lifecycle.yaml`，CI 对 7 个模块各跑一次门禁（判据按各自 `go.mod` 读
-module 路径，replacement 只允许指向本模块内的符号）。`nns/tests` 是测试专用
+有 `api-lifecycle.yaml`，CI 对 6 个模块各跑一次门禁（判据按各自 `go.mod` 读
+module 路径，replacement 只允许指向本模块内的符号）。`validatorh/` 已并回根
+模块（2027-01，import 路径不变、无独立 go.mod/tag 线），其包由根模块清单登记。`nns/tests` 是测试专用
 模块（不对外 go get，tracing/tests 先例，生产 `.go` 文件为零），不建清单、
 不进门禁。
 

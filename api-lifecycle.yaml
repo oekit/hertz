@@ -26,7 +26,7 @@
 #   - Deprecated：本身仍按 Stable 兼容，但必须给替代符号与迁移路径；
 #     删除只发生在 minor 版本边界，且 CHANGELOG 必须带 BREAKING 段。
 #
-# 为什么本仓（根 + 6 嵌套共 18 个生产包）波全量 Experimental（两把尺，口径书
+# 为什么本仓（根 + 5 嵌套共 18 个生产包）波全量 Experimental（两把尺，口径书
 # 第一节：定级核「实测下游生产消费方计数 + 历史 breaking 与判据成熟度」，生产
 # 消费方为零的包默认标 Experimental）：
 #
@@ -53,16 +53,18 @@
 #     v0.5.1 init 提交，更早的 ekit 时代历史不在本仓版本线内）。
 #   - reason：定级理由，每条必填——定级是一份承诺，没有理由的承诺无从复核。
 #
-# ★ 嵌套模块 crudh / health/redischeck / hertzotel / hertztracer / render /
-#   validatorh **不在本清单里**：它们各有自己的 go.mod、module 路径与
-#   <rel>/vX.Y.Z tag 线 ⇒ **独立模块**，各自独立成册（各自目录下有一份
-#   api-lifecycle.yaml），CI 对 7 个模块各跑一次门禁。nns/tests 是测试专用
-#   模块（不对外 go get，tracing/tests 先例；生产 .go 文件为零），不建清单。
+# ★ 嵌套模块 crudh / health/redischeck / hertzotel / hertztracer / render
+#   **不在本清单里**：它们各有自己的 go.mod、module 路径与 <rel>/vX.Y.Z tag 线
+#   ⇒ **独立模块**，各自独立成册（各自目录下有一份 api-lifecycle.yaml），CI 对
+#   6 个模块各跑一次门禁。validatorh 已并回根模块（2027-01：原
+#   validatorh/vX.Y.Z 线停发；authx 依赖已由根链路 chainmw→middleware 拉入图，
+#   合并零新依赖模块），其包由本清单直接登记。nns/tests 是测试专用模块
+#   （不对外 go get，tracing/tests 先例；生产 .go 文件为零），不建清单。
 
 version: 1
 
 packages:
-  # ── 全量 Experimental（12 包）：零实测下游，不承诺兼容 ──
+  # ── 全量 Experimental（13 包）：零实测下游，不承诺兼容 ──
   - pkg: .
     level: Experimental
     since: v0.5.1
@@ -111,6 +113,10 @@ packages:
     level: Experimental
     since: v0.5.1
     reason: 构建版本 HTTP 端点（Handler / BuildVersionResp，/buildVersion）。实测下游 0 个仓 0 处 import。v0.9.0 改用 mw.Response 统一信封时对外 JSON 逐字不变（键序/message/trace_id 来源不变）。零消费 ⇒ Experimental。
+  - pkg: validatorh
+    level: Experimental
+    since: v0.5.1
+    reason: Hertz 请求参数绑定与验证 handler（BindAndValidate / WithValidator / EngineOption，底层验证单源 authx/validator）。实测外部生产消费方 0 个仓 0 处 import。自根 v0.5.1 落地；v0.15.0–v0.22.9 期间曾为嵌套模块 validatorh/vX.Y.Z 线（v0.1.0 首发、v0.2.0 删旧兼容开关），并回根模块后依赖增量为 0（authx 已由根链路 chainmw→middleware→authx/identity 拉入图，tidy 仅新增已在图内的 indirect 显式登记）；since 按复算公式取首次落地根 tag v0.5.1。零消费 ⇒ Experimental。
 
 # 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
 symbols:
