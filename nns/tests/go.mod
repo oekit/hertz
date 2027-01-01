@@ -13,7 +13,7 @@ require (
 	github.com/oekit/nns v0.19.2
 	github.com/oekit/nns/nacos v0.3.0
 	github.com/oekit/registry v0.12.4
-	github.com/oekit/registry/nacos v0.4.2
+	github.com/oekit/registry/nacos v0.4.3
 )
 
 require (
@@ -53,7 +53,7 @@ require (
 	github.com/oekit/core v0.25.6 // indirect
 	github.com/oekit/logx v0.20.2 // indirect
 	github.com/oekit/pkg v0.94.4 // indirect
-	github.com/oekit/registry/nacosimpl v0.3.8 // indirect
+	github.com/oekit/registry/nacosimpl v0.3.9 // indirect
 	github.com/opentracing/opentracing-go v1.2.1-0.20220228012449-10b1cf09e00b // indirect
 	github.com/orcaman/concurrent-map v1.0.0 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect

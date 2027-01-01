@@ -29,7 +29,7 @@ require (
 	github.com/oekit/bootstrap v0.9.6 // indirect
 	github.com/oekit/concurrency v0.55.8 // indirect
 	github.com/oekit/core v0.25.6 // indirect
-	github.com/oekit/core/transport/hertzbridge v0.1.2 // indirect
+	github.com/oekit/core/transport/hertzbridge v0.1.3 // indirect
 	github.com/oekit/logx v0.20.2 // indirect
 	github.com/oekit/metrics v0.8.4 // indirect
 	github.com/oekit/middleware v0.34.7 // indirect
