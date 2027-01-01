@@ -1,3 +1,8 @@
+## [v0.23.0] — 2027-01-01
+
+- BREAKING：`validatorh` 并回根模块——删除嵌套 go.mod（合并零新依赖模块：require 图 50 → 50，validator 相关依赖原已在根依赖图内，现由根直接 require）；import 路径不变，下游把 require 从 `github.com/oekit/hertz/validatorh` 改为 `github.com/oekit/hertz` 即可，原嵌套 tag `validatorh/v0.1.x`–`v0.2.0` 保留可解析；引擎级校验器接线回归用例（裸 c.BindAndValidate 走 validate tag、reflect.Value 装箱解箱）与并回后 lint 暴露的 err 遮蔽修正（#599）
+- 矩阵依赖地板对齐：core/transport/hertzbridge v0.1.2 → v0.1.3、logx/hlog v0.3.3 → v0.3.4（#601）
+
 ## [v0.22.9] — 2026-12-31
 
 - NativeStatic/SPA 静态处理器 HEAD 响应补 Content-Length（#593）
