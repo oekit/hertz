@@ -1,3 +1,7 @@
+## [v0.24.0] — 2027-01-01
+
+- BREAKING: validatorh 依赖与导入自 authx 迁到 kitx（oekit/authx 改名回 oekit/kitx）——require github.com/oekit/kitx v0.27.0，并抬 middleware v0.35.0；旧 module 路径 github.com/oekit/authx 冻结在 v0.26.4
+
 ## [hertztracer/v0.1.4] — 2027-01-01
 
 - 矩阵依赖地板对齐（pkg v0.94.4 / logx v0.20.2）与上游依赖升级（hertztracer：bytedance/gopkg v0.1.4 → v0.2.0，#592）；无 API 变更
