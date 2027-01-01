@@ -26,13 +26,13 @@ require (
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/oekit/authx v0.26.3 // indirect
-	github.com/oekit/bootstrap v0.9.6 // indirect
+	github.com/oekit/bootstrap v0.9.7 // indirect
 	github.com/oekit/concurrency v0.55.8 // indirect
 	github.com/oekit/core v0.25.6 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.3 // indirect
 	github.com/oekit/logx v0.20.2 // indirect
 	github.com/oekit/metrics v0.8.4 // indirect
-	github.com/oekit/middleware v0.34.7 // indirect
+	github.com/oekit/middleware v0.34.8 // indirect
 	github.com/oekit/pkg v0.94.4 // indirect
 	github.com/oekit/registry v0.12.4 // indirect
 	github.com/oekit/tracing v0.11.2 // indirect
