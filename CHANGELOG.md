@@ -1,3 +1,7 @@
+## [health/redischeck/v0.1.3] — 2027-01-01
+
+- 父模块地板随 hertz v0.23.0 同 train 升版（v0.19.2 → v0.23.0）；矩阵依赖地板对齐（bootstrap v0.9.6、concurrency v0.55.8、core v0.25.6、core/transport/hertzbridge v0.1.3、logx v0.20.2、metrics v0.8.4、middleware v0.34.7、pkg v0.94.4、registry v0.12.4、tracing v0.11.2）与上游依赖升级；无 API 变更
+
 ## [crudh/v0.2.1] — 2027-01-01
 
 - validatorh 并回 hertz 根模块后改为 require github.com/oekit/hertz v0.23.0，不再依赖已折叠的嵌套模块 github.com/oekit/hertz/validatorh（#599）；import 路径与 API 不变；矩阵依赖地板对齐（gormx v0.23.3、middleware v0.34.7、pkg v0.94.4 及 indirect 地板）
