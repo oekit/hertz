@@ -13,7 +13,7 @@ require (
 	github.com/opentracing/opentracing-go v1.2.0
 )
 
-require github.com/bytedance/gopkg v0.1.4
+require github.com/bytedance/gopkg v0.2.0
 
 require (
 	github.com/bytedance/sonic v1.16.0 // indirect
