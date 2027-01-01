@@ -21,14 +21,6 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: gomod
-    directory: /validatorh
-    schedule:
-      interval: weekly
-    groups:
-      all-deps:
-        patterns:
-          - "*"
-  - package-ecosystem: gomod
     directory: /health/redischeck
     schedule:
       interval: weekly

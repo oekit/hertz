@@ -43,13 +43,13 @@ func TestEngineOptionValidatesRawBindAndValidate(t *testing.T) {
 	h := server.New(server.WithHostPorts("127.0.0.1:"+strconv.Itoa(port)), EngineOption())
 	h.POST("/probe", func(_ context.Context, c *app.RequestContext) {
 		var in engineProbeIn
-		err := c.BindAndValidate(&in) // 裸调用：不走 validatorh helper
-		if err != nil {
-			if validator.IsValidationError(err) {
-				c.JSON(consts.StatusBadRequest, map[string]any{"kind": "validation", "err": err.Error()})
+		bindErr := c.BindAndValidate(&in) // 裸调用：不走 validatorh helper
+		if bindErr != nil {
+			if validator.IsValidationError(bindErr) {
+				c.JSON(consts.StatusBadRequest, map[string]any{"kind": "validation", "err": bindErr.Error()})
 				return
 			}
-			c.JSON(consts.StatusBadRequest, map[string]any{"kind": "bind", "err": err.Error()})
+			c.JSON(consts.StatusBadRequest, map[string]any{"kind": "bind", "err": bindErr.Error()})
 			return
 		}
 		c.JSON(consts.StatusOK, map[string]any{"kind": "ok", "name": in.Name})
@@ -59,7 +59,7 @@ func TestEngineOptionValidatesRawBindAndValidate(t *testing.T) {
 	base := "http://127.0.0.1:" + strconv.Itoa(port)
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		if resp, err := client.Post(base+"/probe", "application/json", strings.NewReader(`{}`)); err == nil {
+		if resp, postErr := client.Post(base+"/probe", "application/json", strings.NewReader(`{}`)); postErr == nil {
 			_ = resp.Body.Close()
 			break
 		}
