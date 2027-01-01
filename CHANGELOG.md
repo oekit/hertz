@@ -1,3 +1,11 @@
+## [health/redischeck/v0.1.4] — 2027-01-01
+
+- 依赖自 authx 迁到 kitx（oekit/authx 改名回 oekit/kitx）：require github.com/oekit/kitx v0.27.0，同步抬 hertz v0.24.0；旧 module 路径 github.com/oekit/authx 冻结在 v0.26.4
+
+## [crudh/v0.2.2] — 2027-01-01
+
+- 依赖自 authx 迁到 kitx（oekit/authx 改名回 oekit/kitx）：require github.com/oekit/kitx v0.27.0，同步抬 hertz v0.24.0；旧 module 路径 github.com/oekit/authx 冻结在 v0.26.4
+
 ## [v0.24.0] — 2027-01-01
 
 - BREAKING: validatorh 依赖与导入自 authx 迁到 kitx（oekit/authx 改名回 oekit/kitx）——require github.com/oekit/kitx v0.27.0，并抬 middleware v0.35.0；旧 module 路径 github.com/oekit/authx 冻结在 v0.26.4
