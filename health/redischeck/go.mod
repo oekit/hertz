@@ -26,8 +26,8 @@ require (
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/oekit/bootstrap v0.9.7 // indirect
-	github.com/oekit/concurrency v0.55.9 // indirect
-	github.com/oekit/core v0.25.7 // indirect
+	github.com/oekit/concurrency v0.56.0 // indirect
+	github.com/oekit/core v0.26.0 // indirect
 	github.com/oekit/core/transport/hertzbridge v0.1.4 // indirect
 	github.com/oekit/kitx v0.27.1 // indirect
 	github.com/oekit/logx v0.20.2 // indirect
