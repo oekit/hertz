@@ -11,8 +11,8 @@ require (
 	github.com/cloudwego/hertz v0.10.6
 	github.com/oekit/gormx v0.24.1
 	github.com/oekit/hertz v0.24.0
-	github.com/oekit/middleware v0.35.0
-	github.com/oekit/pkg v0.95.0
+	github.com/oekit/middleware v0.35.1
+	github.com/oekit/pkg v0.95.1
 )
 
 require gorm.io/gorm v1.31.2

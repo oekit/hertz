@@ -32,8 +32,8 @@ require (
 	github.com/oekit/kitx v0.27.0 // indirect
 	github.com/oekit/logx v0.20.2 // indirect
 	github.com/oekit/metrics v0.8.5 // indirect
-	github.com/oekit/middleware v0.35.0 // indirect
-	github.com/oekit/pkg v0.95.0 // indirect
+	github.com/oekit/middleware v0.35.1 // indirect
+	github.com/oekit/pkg v0.95.1 // indirect
 	github.com/oekit/registry v0.12.4 // indirect
 	github.com/oekit/tracing v0.11.3 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
