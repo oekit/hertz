@@ -78,8 +78,8 @@ github.com/oekit/core/transport/hertzbridge v0.1.4 h1:iuAe+lzIii7RUWToLN/arbq71O
 github.com/oekit/core/transport/hertzbridge v0.1.4/go.mod h1:CjixVu+Uq+x0oBX61xZqLVtkJFtmm2cJE3pTqPUmwI8=
 github.com/oekit/gormx v0.24.1 h1:jzDtJayfkrO3qx9oVbLHSdDsREEjM1I/VjyPz2EEDUo=
 github.com/oekit/gormx v0.24.1/go.mod h1:zA1qLEAftaarqMFq/wWfUuMBGx/Lqh8irjEhBcJY9Zs=
-github.com/oekit/kitx v0.27.0 h1:Nn21mXC1MM3S7Wz9GmHVW9+xu3S8v67NZtC9Bk31H0M=
-github.com/oekit/kitx v0.27.0/go.mod h1:vhHO01p5QBQZhFMvnL4xid0hx3MftJi14ooysdbhwTk=
+github.com/oekit/kitx v0.27.1 h1:EF9sBdhkrTSnfqRTJ3R8eYixoGBik9LkMzZjXoBD9XA=
+github.com/oekit/kitx v0.27.1/go.mod h1:DTojn7QnwDCp107N9VhXLvQ3Ih1xnC3mvf0aCIkeqIE=
 github.com/oekit/logx v0.20.2 h1:LT8GpGf+rfLoDjT169hxywBaj1hXZM8pJxTAK/NU1J0=
 github.com/oekit/logx v0.20.2/go.mod h1:aIxiaegg9jzyvXhGXNcjq7ljAdVC2ERUCHqGN+thui0=
 github.com/oekit/metrics v0.8.5 h1:ntFhkPQ2OTZnS5oQXaMa7UWISCv9c18EKd4rcjjzlGs=
