@@ -2,6 +2,7 @@ package adaptor
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -15,11 +16,12 @@ import (
 //
 // 与 StaticFSHandler 的区别：后者内部仍是 adaptor.HertzHandler(http.FileServer)，
 // 每次请求都要过 net/http Request⇄RequestContext 适配；本 handler 直接
-// fs.ReadFile + c.SetStatusCode/c.Write，热路径上无转换、分配更少。
+// fsys.Open + Stat + Response.SetBodyStream，热路径上无转换、也不把整份文件
+// 读进内存再拷进响应缓冲（上游 pkg/app/fs.go 同款流式路径）。
 //
 // 语义对齐 net/http.FileServer 的常见子集：
 //   - Content-Type 走 mime.TypeByExtension（与 net/http 同表）
-//   - 支持 HEAD（只回头不回体）
+//   - 支持 HEAD（只回头不回体：长度取自 Stat，不读文件内容）
 //   - 文件不存在/路径非法 → 404 + X-Content-Type-Options: nosniff
 //   - 路径穿越：拒绝含 ".." / 非法字符的路径（fs.ValidPath）
 //
@@ -47,13 +49,39 @@ func NativeStaticFSHandler(prefix string, fsys fs.FS, opts ...NativeStaticOption
 			notFound(c)
 			return
 		}
-		data, err := fs.ReadFile(fsys, name)
+		f, info, err := openNativeFile(fsys, name)
 		if err != nil {
 			notFound(c)
 			return
 		}
-		serveNativeFile(c, name, data, cfg.cacheControl, cfg.extraHeaders)
+		serveNativeFile(c, name, f, info.Size(), cfg.cacheControl, cfg.extraHeaders)
 	}
+}
+
+// openNativeFile 打开可服务的常规文件（目录与打开/Stat 失败一律按 miss）。
+//
+// 目录在旧实现里由 fs.ReadFile 报错充当 miss；改为 Open 后必须显式判定
+// IsDir，否则 os.DirFS 的目录会被当命中、把目录句柄挂成响应流。错误路径
+// 关闭句柄的失败并入返回错误（不静默吞掉，硬规则禁 _ 忽略 error）。
+func openNativeFile(fsys fs.FS, name string) (fs.File, fs.FileInfo, error) {
+	f, err := fsys.Open(name)
+	if err != nil {
+		return nil, nil, err
+	}
+	info, err := f.Stat()
+	if err != nil {
+		if cerr := f.Close(); cerr != nil {
+			return nil, nil, errors.Join(err, cerr)
+		}
+		return nil, nil, err
+	}
+	if info.IsDir() {
+		if cerr := f.Close(); cerr != nil {
+			return nil, nil, cerr
+		}
+		return nil, nil, fs.ErrNotExist
+	}
+	return f, info, nil
 }
 
 // newNativeStaticConfig 归一化配置：选项按调用顺序套用，nil 选项跳过。
@@ -110,7 +138,32 @@ func resolveNativeStaticPath(c *app.RequestContext, cfg nativeStaticConfig) (str
 // serveNativeFile 写响应：Content-Type 由扩展名推导，缓存与自定义头由调用方给。
 //
 // 静态托管最容易漏的是 HEAD——只回头不回体，否则 HEAD 请求会带一整份文件。
-func serveNativeFile(c *app.RequestContext, name string, data []byte, cacheControl string, extraHeaders map[string]string) {
+// 这里 HEAD 只取 Stat 的长度后立即关闭句柄，不读内容；GET/其他方法挂
+// Response.SetBodyStream，由 hertz 序列化时 CopyZeroAlloc 直写连接（结束后
+// 由 hertz 调用 stream 的 Close 关闭文件句柄），不再经过整文件内存拷贝。
+func serveNativeFile(c *app.RequestContext, name string, f fs.File, size int64, cacheControl string, extraHeaders map[string]string) {
+	if string(c.Method()) == http.MethodHead {
+		// 先关句柄再定响应：关闭失败时交底 500，不把半残状态当成功。
+		if err := f.Close(); err != nil {
+			c.SetStatusCode(http.StatusInternalServerError)
+			return
+		}
+		setNativeHeaders(c, name, cacheControl, extraHeaders)
+		c.Response.SkipBody = true
+		// HEAD/GET 同口径携带 Content-Length（#593）：HEAD 不挂流，长度取自
+		// Stat（RFC 9110 §9.3.2：HEAD SHOULD 携带与 GET 相同的表示头字段）。
+		c.Response.Header.SetContentLength(int(size))
+		c.SetStatusCode(http.StatusOK)
+		return
+	}
+	setNativeHeaders(c, name, cacheControl, extraHeaders)
+	c.SetStatusCode(http.StatusOK)
+	// SetBodyStream 内部 ResetBody 并设置 Content-Length=size
+	c.Response.SetBodyStream(f, int(size))
+}
+
+// setNativeHeaders 写 Content-Type / 缓存 / 自定义头（GET 与 HEAD 同口径）。
+func setNativeHeaders(c *app.RequestContext, name, cacheControl string, extraHeaders map[string]string) {
 	ctype := mime.TypeByExtension(path.Ext(name))
 	if ctype == "" {
 		ctype = "application/octet-stream"
@@ -122,18 +175,6 @@ func serveNativeFile(c *app.RequestContext, name string, data []byte, cacheContr
 	for k, v := range extraHeaders {
 		c.Header(k, v)
 	}
-	c.SetStatusCode(http.StatusOK)
-	// HEAD/GET 同口径携带 Content-Length（#593）：GET 路径 hertz 在序列化响应
-	// 时按实体体长度补头，而 HEAD 早退不写体（c.Write 不被调用）⇒ 此前没有
-	// 任何地方设置它，HEAD 响应完全丢 Content-Length（RFC 9110 §9.3.2：HEAD
-	// SHOULD 携带与 GET 相同的表示头字段）。data 此时已在手，直接以
-	// len(data) 设置；GET 路径 hertz 序列化时按同一长度重算，值一致、不冲突。
-	c.Response.Header.SetContentLength(len(data))
-	if string(c.Method()) == http.MethodHead {
-		return
-	}
-	// c.Write 直接进响应缓冲，不经 net/http adaptor
-	_, _ = c.Write(data)
 }
 
 type nativeStaticConfig struct {

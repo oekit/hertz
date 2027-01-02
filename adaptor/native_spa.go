@@ -71,8 +71,8 @@ func NativeStaticSPAHandler(prefix string, fsys fs.FS, opts ...NativeStaticOptio
 			return
 		}
 		if name != "" {
-			if data, err := fs.ReadFile(fsys, name); err == nil {
-				serveNativeFile(c, name, data, cfg.cacheControlFor(name), cfg.extraHeaders)
+			if f, info, err := openNativeFile(fsys, name); err == nil {
+				serveNativeFile(c, name, f, info.Size(), cfg.cacheControlFor(name), cfg.extraHeaders)
 				return
 			}
 		}
@@ -80,14 +80,14 @@ func NativeStaticSPAHandler(prefix string, fsys fs.FS, opts ...NativeStaticOptio
 			notFound(c)
 			return
 		}
-		// 构造期已校验过入口文件存在；这里再读一次是刻意的——fsys 可能是
+		// 构造期已校验过入口文件存在；这里再打开一次是刻意的——fsys 可能是
 		// os.DirFS（开发期），构造后文件被删掉不该 panic，404 即可。
-		data, err := fs.ReadFile(fsys, cfg.spaIndex)
+		f, info, err := openNativeFile(fsys, cfg.spaIndex)
 		if err != nil {
 			notFound(c)
 			return
 		}
-		serveNativeFile(c, cfg.spaIndex, data, cfg.cacheControlFor(cfg.spaIndex), cfg.extraHeaders)
+		serveNativeFile(c, cfg.spaIndex, f, info.Size(), cfg.cacheControlFor(cfg.spaIndex), cfg.extraHeaders)
 	}
 }
 
