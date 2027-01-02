@@ -13,7 +13,7 @@ require (
 	github.com/oekit/metrics v0.8.5
 	github.com/oekit/middleware v0.35.1
 	github.com/oekit/nns v0.19.3
-	github.com/oekit/pkg v0.95.1
+	github.com/oekit/pkg v0.95.2
 	github.com/oekit/registry v0.12.4
 	github.com/oekit/tracing v0.11.3
 	github.com/prometheus/client_golang v1.25.0
